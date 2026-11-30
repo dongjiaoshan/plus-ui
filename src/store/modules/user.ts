@@ -58,15 +58,24 @@ export const useUserStore = defineStore('user', () => {
     return Promise.reject(err);
   };
 
-  // 注销
-  const logout = async (): Promise<void> => {
-    await logoutApi();
+  // 只清本地登录信息，不调后端。会话已失效（登录过期 / token 无效）时用：后端退出接口拿失效 token 必然报错，
+  // 若先等它成功再清，本地过期 token 永远清不掉，页面卡在报错进不了登录页。
+  const clearSession = (): void => {
     token.value = '';
     roles.value = [];
     permissions.value = [];
     removeToken();
     // STORE-PERM-001：清空门店上下文，避免下一个账号沿用上一个账号的门店权限
     useStoreContextStore().reset();
+  };
+
+  // 注销：后端退出失败也清掉本地登录信息，错误照常抛给调用方
+  const logout = async (): Promise<void> => {
+    try {
+      await logoutApi();
+    } finally {
+      clearSession();
+    }
   };
 
   const setAvatar = (value: string) => {
@@ -85,6 +94,7 @@ export const useUserStore = defineStore('user', () => {
     login,
     getInfo,
     logout,
+    clearSession,
     setAvatar
   };
 });
