@@ -33,7 +33,9 @@ router.beforeEach(async (to, from, next) => {
         // 判断当前用户是否已拉取完user_info信息
         const [err] = await tos(useUserStore().getInfo());
         if (err) {
-          await useUserStore().logout();
+          // 拉不到用户信息 = 这个 token 用不了，只清本地（调后端退出会因 token 失效报错，导致白屏）
+          isRelogin.show = false;
+          useUserStore().clearSession();
           ElMessage.error(err);
           next({ path: '/' });
         } else {

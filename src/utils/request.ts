@@ -163,13 +163,13 @@ service.interceptors.response.use(
           type: 'warning'
         }).then(() => {
           isRelogin.show = false;
-          useUserStore().logout().then(() => {
-            router.replace({
-              path: '/login',
-              query: {
-                redirect: encodeURIComponent(router.currentRoute.value.fullPath || '/')
-              }
-            })
+          // 会话已失效，后端退出必报错，只清本地再跳登录页
+          useUserStore().clearSession();
+          router.replace({
+            path: '/login',
+            query: {
+              redirect: encodeURIComponent(router.currentRoute.value.fullPath || '/')
+            }
           });
         }).catch(() => {
           isRelogin.show = false;
