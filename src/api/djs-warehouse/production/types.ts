@@ -107,6 +107,7 @@ export interface ProductProductionQuery {
   packStatus?: string;
   earNo?: string;
   plotId?: number | string;
+  /** 需求门店。主列表 / 导出传它时各量只算该门店（D-0230）；逐件下钻传它时只列该门店的件。 */
   storeId?: number | string;
   /** 按需求下钻 production 明细（契约 a：损坏弹框列表用）。 */
   demandId?: number | string;

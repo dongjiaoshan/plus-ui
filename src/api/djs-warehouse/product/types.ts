@@ -47,6 +47,10 @@ export interface ProductInfoVO extends BaseEntity {
   isBuyOut: number;
   /** 是否原材料外售（djs_yes_no：1=是 / 0=否，流程性问题 row11） */
   isMaterialSold?: number;
+  /** 外购追溯码配置：追溯关联的果蔬原材料产品 ID（仅详情接口回填） */
+  outsourceTraceMaterialIds?: Array<number | string>;
+  /** 外购追溯码配置：原材料名称，顺序同 outsourceTraceMaterialIds（仅详情接口回填） */
+  outsourceTraceMaterialNames?: string[];
   remark?: string;
   /** 更新人姓名（后端 @Translation 回填） */
   updateByName?: string;
@@ -123,6 +127,8 @@ export interface ProductInfoForm {
   isBuyOut: number;
   /** 是否原材料外售（djs_yes_no：1=是 / 0=否，流程性问题 row11） */
   isMaterialSold?: number;
+  /** 外购追溯码配置（自产 + 支持外购 + 果蔬产品时可配；空数组 = 清空） */
+  outsourceTraceMaterialIds?: Array<number | string>;
   remark?: string;
 }
 

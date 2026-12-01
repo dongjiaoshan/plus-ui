@@ -46,6 +46,8 @@ import type { BizRow, BizTableColumn, BizTableExpose, SearchFieldSchema } from '
 import ProductionItemDialog from './components/ProductionItemDialog.vue';
 import { listProduction } from '@/api/djs-warehouse/production';
 import type { ProductProductionGroupVO, ProductProductionQuery } from '@/api/djs-warehouse/production/types';
+import { listStore } from '@/api/djs-common/store';
+import type { StoreVO } from '@/api/djs-common/store/types';
 import { lastMonthRange } from '@/utils/ruoyi';
 import { isKgUnit } from '@/utils/weight';
 import { useI18n } from 'vue-i18n';
@@ -54,7 +56,7 @@ const { t } = useI18n();
 const { proxy } = getCurrentInstance() as ComponentInternalInstance;
 
 const tableRef = ref<BizTableExpose>();
-const itemDialogRef = ref<{ open: (row: ProductProductionGroupVO) => void }>();
+const itemDialogRef = ref<{ open: (row: ProductProductionGroupVO, storeId?: string) => void }>();
 
 const list = ref<ProductProductionGroupVO[]>([]);
 const total = ref(0);
@@ -69,15 +71,22 @@ const searchModel = reactive<Record<string, any>>({
   // 生产日期范围 [start, end]（daterange，默认近一月）；@search 时拆成 produceDateFrom/To
   produceDateRange: lastMonthRange(),
   // 是否存在损坏（djs_yes_no 二元，保持单选；默认全部=undefined）
-  hasDamage: undefined
+  hasDamage: undefined,
+  // 需求门店（单选；门店 ID 雪花 > 2^53 全链路 string；默认全部=undefined）
+  storeId: undefined
 });
+
+const storeOptions = ref<StoreVO[]>([]);
+const storeSelectOptions = computed(() => storeOptions.value.map((s) => ({ label: s.storeName, value: String(s.id) })));
 
 const searchSchema = computed<SearchFieldSchema[]>(() => [
   { field: 'productName', label: t('djs.warehouse.production.column.productName'), type: 'input' },
   { field: 'belongType', label: t('djs.warehouse.production.column.belongType'), type: 'select', multiple: true, dictType: 'djs_belong_type' },
   { field: 'produceDateRange', label: t('djs.warehouse.production.column.produceDate'), type: 'daterange' },
   // 是否存在损坏（默认全部）
-  { field: 'hasDamage', label: t('djs.warehouse.production.column.hasDamage'), type: 'select', dictType: 'djs_yes_no' }
+  { field: 'hasDamage', label: t('djs.warehouse.production.column.hasDamage'), type: 'select', dictType: 'djs_yes_no' },
+  // 需求门店：选中后各量只算该门店（后端先按门店过滤生产记录和明日需求再分组）
+  { field: 'storeId', label: t('djs.warehouse.production.column.demandStore'), type: 'select', options: storeSelectOptions.value, clearable: true }
 ]);
 
 const columns = computed<BizTableColumn[]>(() => [
@@ -180,6 +189,7 @@ async function loadList() {
         searchModel.hasDamage === undefined || searchModel.hasDamage === null || searchModel.hasDamage === ''
           ? undefined
           : Number(searchModel.hasDamage),
+      storeId: searchModel.storeId || undefined,
       pageNum: pageNum.value,
       pageSize: pageSize.value
     };
@@ -204,10 +214,16 @@ function handleReset() {
   // 多选重置成空数组（el-select 多选）
   searchModel.belongType = [];
   searchModel.hasDamage = undefined;
+  searchModel.storeId = undefined;
   // 生产日期范围重置回默认近一月（非清空）
   searchModel.produceDateRange = lastMonthRange();
   pageNum.value = 1;
   loadList();
+}
+
+async function loadStoreOptions() {
+  const res = (await listStore({ pageNum: 1, pageSize: 500 })) as unknown as { rows?: StoreVO[] };
+  storeOptions.value = res.rows ?? [];
 }
 
 function handlePageChange(pn: number, ps: number) {
@@ -230,18 +246,20 @@ function handleExport() {
       hasDamage:
         searchModel.hasDamage === undefined || searchModel.hasDamage === null || searchModel.hasDamage === ''
           ? undefined
-          : Number(searchModel.hasDamage)
+          : Number(searchModel.hasDamage),
+      storeId: searchModel.storeId || undefined
     },
     `产品生产_${Date.now()}.xlsx`
   );
 }
 
-/** 查看 → 下钻该生产批次（生产日期 + 产品）的逐件产品列表 */
+/** 查看 → 下钻该生产批次（生产日期 + 产品）的逐件产品列表；列表按门店筛过时明细也只列该门店 */
 function handleView(row: BizRow) {
-  itemDialogRef.value?.open(row as ProductProductionGroupVO);
+  itemDialogRef.value?.open(row as ProductProductionGroupVO, searchModel.storeId || undefined);
 }
 
 onMounted(() => {
   loadList();
+  loadStoreOptions();
 });
 </script>

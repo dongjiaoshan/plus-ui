@@ -34,6 +34,8 @@ export interface InoutStatQuery extends PageQuery {
   noSupplier?: boolean;
   /** 出库去向多选（djs_stock_out_dest，仅出库统计） */
   stockOutDests?: string[];
+  /** 出库门店 ID 单选（仅出库统计；雪花 > 2^53 全链路 string；与明细分组键 storeId 是两个参数） */
+  outStoreId?: string;
 }
 
 /** 入库统计行（产品编码 × 产品 × 入库方式 × 供应商；字典 label 与空值兜底都在后端完成） */

@@ -1465,6 +1465,7 @@ export default {
       isDelivery: 'Is delivery',
       isBuyOut: 'Buy-out',
       isBuyOutSupport: 'Support Purchase',
+      outsourceTrace: 'Purchase Trace Setup',
       isMaterialSold: 'Raw Material Resale',
       storeLocation: 'Store Location',
       updateBy: 'Updated By',
@@ -1487,6 +1488,7 @@ export default {
       productAlias: 'Optional, product alias',
       productMaterial: 'Related raw material product ID',
       productMaterialSelect: 'Select the related raw material product',
+      outsourceTrace: 'Select vegetable raw materials (multiple)',
       buyClass: 'Choose category (add via dict manager if empty)',
       supplierId: 'Choose supplier',
       storeLocation: 'Select storage location'
@@ -2796,6 +2798,7 @@ export default {
       productType: 'Product Category',
       inMode: 'Inbound Method',
       outDest: 'Outbound Destination',
+      outStore: 'Outbound Store',
       supplier: 'Supplier',
       noSupplier: 'No Supplier'
     },
@@ -3616,6 +3619,7 @@ export default {
           storeDemandCount: 'Stores in Demand',
           hasDamage: 'Has Damage',
           isDamaged2: 'Damaged',
+          demandStore: 'Demand Store',
           storeName: 'Store',
           deliverDest: 'Destination',
           packStatus: 'Pack Status',

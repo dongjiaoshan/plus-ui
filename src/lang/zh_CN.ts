@@ -1465,6 +1465,7 @@ export default {
       isDelivery: '是否发货产品',
       isBuyOut: '是否买断',
       isBuyOutSupport: '是否支持外购',
+      outsourceTrace: '外购追溯码配置',
       isMaterialSold: '是否原材料外售',
       storeLocation: '存储仓库',
       updateBy: '更新人员',
@@ -1487,6 +1488,7 @@ export default {
       productAlias: '选填，产品别名',
       productMaterial: '关联原材料产品 ID',
       productMaterialSelect: '请选择关联的原材料产品',
+      outsourceTrace: '请选择果蔬原材料产品（可多选）',
       buyClass: '请选择商品类别（如字典空请到字典管理添加）',
       supplierId: '请选择供应商',
       storeLocation: '请选择存储库位'
@@ -2784,6 +2786,7 @@ export default {
       productType: '产品类别',
       inMode: '入库方式',
       outDest: '出库去向',
+      outStore: '出库门店',
       supplier: '供应商',
       noSupplier: '无供应商'
     },
@@ -3600,6 +3603,7 @@ export default {
           storeDemandCount: '需求门店数',
           hasDamage: '是否存在损坏',
           isDamaged2: '是否损坏',
+          demandStore: '需求门店',
           storeName: '需求门店',
           deliverDest: '去向',
           packStatus: '打包状态',
