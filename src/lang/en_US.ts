@@ -2469,6 +2469,38 @@ export default {
       legend: { plan: 'Plan range', actual: 'Actual' }
     }
   },
+  statExport: {
+    pageTitle: 'Production Indicator Export',
+    fileName: 'production-indicators',
+    intro:
+      'Export breeding, planting, warehouse and store indicators to Excel for building dashboards with AI. Give the "说明" and "指标说明" sheets to the AI as well.',
+    field: {
+      domains: 'Sections',
+      granularity: 'Granularity',
+      range: 'Date range',
+      stores: 'Stores'
+    },
+    granularity: {
+      DAY: 'Daily',
+      MONTH: 'Monthly',
+      YEAR: 'Yearly'
+    },
+    placeholder: {
+      rangeStart: 'Start',
+      rangeEnd: 'End',
+      stores: 'All stores if empty'
+    },
+    hint: {
+      dayLimit: 'Daily export covers at most 366 days; use monthly or yearly for longer periods'
+    },
+    button: {
+      export: 'Export Excel'
+    },
+    message: {
+      selectDomain: 'Select at least one section',
+      selectRange: 'Select a date range'
+    }
+  },
   marketPlan: {
     pageTitle: 'Market Plan',
     field: {

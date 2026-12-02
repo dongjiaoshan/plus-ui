@@ -2455,6 +2455,37 @@ export default {
       legend: { plan: '计划范围', actual: '实际执行' }
     }
   },
+  statExport: {
+    pageTitle: '生产指标导出',
+    fileName: '生产指标导出',
+    intro: '导出养殖、种植、仓库、门店的生产指标 Excel，可交给 AI 生成看板。文件里附「说明」和「指标说明」，请一并交给 AI。',
+    field: {
+      domains: '板块',
+      granularity: '粒度',
+      range: '日期范围',
+      stores: '门店'
+    },
+    granularity: {
+      DAY: '按日',
+      MONTH: '按月',
+      YEAR: '按年'
+    },
+    placeholder: {
+      rangeStart: '开始',
+      rangeEnd: '结束',
+      stores: '不选为全部门店'
+    },
+    hint: {
+      dayLimit: '按日导出最多 366 天，更长的时段请按月或按年导出'
+    },
+    button: {
+      export: '导出 Excel'
+    },
+    message: {
+      selectDomain: '请至少选择一个板块',
+      selectRange: '请选择日期范围'
+    }
+  },
   marketPlan: {
     pageTitle: '果蔬上市计划',
     field: {
