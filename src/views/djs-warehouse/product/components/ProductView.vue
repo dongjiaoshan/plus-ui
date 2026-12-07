@@ -34,6 +34,10 @@
             <el-descriptions-item :label="t('product.field.isBuyOutSupport')">
               <dict-tag :options="djs_yes_no" :value="data.isBuyOut" />
             </el-descriptions-item>
+            <!-- V7 row100：支持外购的果蔬产品展示追溯关联的原材料 -->
+            <el-descriptions-item v-if="showOutsourceTrace" :label="t('product.field.outsourceTrace')">
+              {{ data.outsourceTraceMaterialNames?.join('、') || '-' }}
+            </el-descriptions-item>
             <el-descriptions-item :label="t('product.field.productMaterial')">{{ data.productMaterialName || '-' }}</el-descriptions-item>
             <!-- 流程性问题 row11：是否原材料外售 -->
             <el-descriptions-item :label="t('product.field.isMaterialSold')">
@@ -186,6 +190,9 @@ const thumbUrl = ref<string>('');
 
 /** 外购商品（productType=2）详情里「产品X」文案改「商品X」；自产/礼盒仍「产品X」 */
 const isGoods = computed(() => data.value.productType === 2);
+
+/** V7 row100：「外购追溯码配置」只在自产 + 支持外购=是 + 果蔬产品时展示（同编辑表单） */
+const showOutsourceTrace = computed(() => data.value.productType === 1 && data.value.isBuyOut === 1 && data.value.belongType === 'vegetable');
 
 /** row80：原材料（自产 productType=1 且 productAttr=2）不生产 → 详情显「出入库记录」而非「生产记录」 */
 const isRawMaterial = computed(() => data.value.productType === 1 && data.value.productAttr === 2);

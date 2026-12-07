@@ -1465,6 +1465,7 @@ export default {
       isDelivery: '是否发货产品',
       isBuyOut: '是否买断',
       isBuyOutSupport: '是否支持外购',
+      outsourceTrace: '外购追溯码配置',
       isMaterialSold: '是否原材料外售',
       storeLocation: '存储仓库',
       updateBy: '更新人员',
@@ -1487,6 +1488,7 @@ export default {
       productAlias: '选填，产品别名',
       productMaterial: '关联原材料产品 ID',
       productMaterialSelect: '请选择关联的原材料产品',
+      outsourceTrace: '请选择果蔬原材料产品（可多选）',
       buyClass: '请选择商品类别（如字典空请到字典管理添加）',
       supplierId: '请选择供应商',
       storeLocation: '请选择存储库位'
@@ -2453,6 +2455,37 @@ export default {
       legend: { plan: '计划范围', actual: '实际执行' }
     }
   },
+  statExport: {
+    pageTitle: '生产指标导出',
+    fileName: '生产指标导出',
+    intro: '导出养殖、种植、仓库、门店的生产指标 Excel，可交给 AI 生成看板。文件里附「说明」和「指标说明」，请一并交给 AI。',
+    field: {
+      domains: '板块',
+      granularity: '粒度',
+      range: '日期范围',
+      stores: '门店'
+    },
+    granularity: {
+      DAY: '按日',
+      MONTH: '按月',
+      YEAR: '按年'
+    },
+    placeholder: {
+      rangeStart: '开始',
+      rangeEnd: '结束',
+      stores: '不选为全部门店'
+    },
+    hint: {
+      dayLimit: '按日导出最多 366 天，更长的时段请按月或按年导出'
+    },
+    button: {
+      export: '导出 Excel'
+    },
+    message: {
+      selectDomain: '请至少选择一个板块',
+      selectRange: '请选择日期范围'
+    }
+  },
   marketPlan: {
     pageTitle: '果蔬上市计划',
     field: {
@@ -2784,6 +2817,7 @@ export default {
       productType: '产品类别',
       inMode: '入库方式',
       outDest: '出库去向',
+      outStore: '出库门店',
       supplier: '供应商',
       noSupplier: '无供应商'
     },
@@ -2886,7 +2920,7 @@ export default {
       barTotalWeight: '白条总重',
       avgBarWeight: '白条均重',
       barYieldRate: '白条出品率(%)',
-      cutBarCount: '分割白条数',
+      cutBarCount: '分割扇数',
       precoolLoss: '预冷损耗',
       cutProductWeight: '分割产品总重',
       cutBarWeight: '分割白条总重',
@@ -3600,6 +3634,7 @@ export default {
           storeDemandCount: '需求门店数',
           hasDamage: '是否存在损坏',
           isDamaged2: '是否损坏',
+          demandStore: '需求门店',
           storeName: '需求门店',
           deliverDest: '去向',
           packStatus: '打包状态',
@@ -3652,7 +3687,8 @@ export default {
       kpiDemandOtherKinds: '其他产品需求品种数',
       kpiSlaughterPig: '送宰猪只',
       kpiWhiteBarWeight: '出栏猪只总重',
-      kpiCutBar: '分割白条头数',
+      kpiCutBar: '分割扇数',
+      unitCutSide: '扇',
       kpiCutProductWeight: '白条分割产品总重量',
       kpiVegReceiveKinds: '果蔬月台接收品种数',
       kpiVegReceiveWeight: '果蔬月台接收总重量',

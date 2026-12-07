@@ -87,6 +87,8 @@ const pageSize = ref(10);
 
 /** 当前下钻的生产批次（生产日期 + 产品），由父列表聚合行传入 */
 const batch = ref<ProductProductionGroupVO | null>(null);
+/** 父列表当前的需求门店筛选（空=全部）：聚合行只算了这家店，明细要同范围 */
+const batchStoreId = ref<string | undefined>(undefined);
 
 const searchModel = reactive<Record<string, any>>({
   storeName: undefined,
@@ -195,9 +197,10 @@ async function loadList() {
     const params: ProductProductionQuery = {
       productId: batch.value.productId,
       produceDate: batch.value.produceDate,
+      storeId: batchStoreId.value,
       // 是否损坏（djs_yes_no，空=全部）：服务端按 is_damaged 过滤
       isDamaged: searchModel.isDamaged === undefined || searchModel.isDamaged === '' ? undefined : Number(searchModel.isDamaged),
-      // storeName 是前端搜索字段，后端按 storeId 过滤；本子页未提供 store 选择器，
+      // storeName 是前端搜索字段，本子页未提供 store 选择器（storeId 只承接父列表的门店筛选），
       // storeName 模糊匹配交由前端在已加载行内本地过滤（不另发请求）。
       pageNum: pageNum.value,
       pageSize: pageSize.value
@@ -262,9 +265,10 @@ function handleViewDamage(row: BizRow) {
   damageDialogRef.value?.open(row as ProductProductionVO);
 }
 
-/** 父列表聚合行「查看」调用：传入当前行作为批次锚点（生产日期 + 产品） */
-function open(row: ProductProductionGroupVO) {
+/** 父列表聚合行「查看」调用：传入当前行作为批次锚点（生产日期 + 产品）+ 父列表的需求门店筛选 */
+function open(row: ProductProductionGroupVO, storeId?: string) {
   batch.value = row;
+  batchStoreId.value = storeId;
   Object.keys(searchModel).forEach((k) => {
     searchModel[k] = undefined;
   });

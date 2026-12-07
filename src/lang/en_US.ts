@@ -1465,6 +1465,7 @@ export default {
       isDelivery: 'Is delivery',
       isBuyOut: 'Buy-out',
       isBuyOutSupport: 'Support Purchase',
+      outsourceTrace: 'Purchase Trace Setup',
       isMaterialSold: 'Raw Material Resale',
       storeLocation: 'Store Location',
       updateBy: 'Updated By',
@@ -1487,6 +1488,7 @@ export default {
       productAlias: 'Optional, product alias',
       productMaterial: 'Related raw material product ID',
       productMaterialSelect: 'Select the related raw material product',
+      outsourceTrace: 'Select vegetable raw materials (multiple)',
       buyClass: 'Choose category (add via dict manager if empty)',
       supplierId: 'Choose supplier',
       storeLocation: 'Select storage location'
@@ -2467,6 +2469,38 @@ export default {
       legend: { plan: 'Plan range', actual: 'Actual' }
     }
   },
+  statExport: {
+    pageTitle: 'Production Indicator Export',
+    fileName: 'production-indicators',
+    intro:
+      'Export breeding, planting, warehouse and store indicators to Excel for building dashboards with AI. Give the "说明" and "指标说明" sheets to the AI as well.',
+    field: {
+      domains: 'Sections',
+      granularity: 'Granularity',
+      range: 'Date range',
+      stores: 'Stores'
+    },
+    granularity: {
+      DAY: 'Daily',
+      MONTH: 'Monthly',
+      YEAR: 'Yearly'
+    },
+    placeholder: {
+      rangeStart: 'Start',
+      rangeEnd: 'End',
+      stores: 'All stores if empty'
+    },
+    hint: {
+      dayLimit: 'Daily export covers at most 366 days; use monthly or yearly for longer periods'
+    },
+    button: {
+      export: 'Export Excel'
+    },
+    message: {
+      selectDomain: 'Select at least one section',
+      selectRange: 'Select a date range'
+    }
+  },
   marketPlan: {
     pageTitle: 'Market Plan',
     field: {
@@ -2796,6 +2830,7 @@ export default {
       productType: 'Product Category',
       inMode: 'Inbound Method',
       outDest: 'Outbound Destination',
+      outStore: 'Outbound Store',
       supplier: 'Supplier',
       noSupplier: 'No Supplier'
     },
@@ -2898,7 +2933,7 @@ export default {
       barTotalWeight: 'Bar Total Weight',
       avgBarWeight: 'Avg Bar Weight',
       barYieldRate: 'Bar Yield Rate(%)',
-      cutBarCount: 'Cut Bar Count',
+      cutBarCount: 'Cut Sides',
       precoolLoss: 'Precool Loss',
       cutProductWeight: 'Cut Product Weight',
       cutBarWeight: 'Cut Bar Weight',
@@ -3616,6 +3651,7 @@ export default {
           storeDemandCount: 'Stores in Demand',
           hasDamage: 'Has Damage',
           isDamaged2: 'Damaged',
+          demandStore: 'Demand Store',
           storeName: 'Store',
           deliverDest: 'Destination',
           packStatus: 'Pack Status',
@@ -3668,7 +3704,8 @@ export default {
       kpiDemandOtherKinds: 'Other Demand Varieties',
       kpiSlaughterPig: 'Slaughter Pigs',
       kpiWhiteBarWeight: 'Marketed Pig Weight',
-      kpiCutBar: 'Split White Bars',
+      kpiCutBar: 'Cut Sides',
+      unitCutSide: 'sides',
       kpiCutProductWeight: 'Cut Product Weight',
       kpiVegReceiveKinds: 'Veg Received Varieties',
       kpiVegReceiveWeight: 'Veg Received Weight',

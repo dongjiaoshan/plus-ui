@@ -57,6 +57,8 @@ import {
   type InoutStatOutVO,
   type InoutStatQuery
 } from '@/api/djs-warehouse/inoutStat';
+import { listStore } from '@/api/djs-common/store';
+import type { StoreVO } from '@/api/djs-common/store/types';
 import OutDetailDialog from './OutDetailDialog.vue';
 import { defaultDateRange } from '../options';
 import { formatQtyByUnit } from '@/utils/weight';
@@ -88,17 +90,29 @@ const pageNum = ref(1);
 const pageSize = ref(10);
 
 /** 默认近一个月（上月同日 → 今天）；重置也回到这个区间，而不是清空 */
-const searchModel = reactive<{ dateRange: string[]; productName?: string; belongType: Array<string | number>; stockOutDest: string[] }>({
+const searchModel = reactive<{
+  dateRange: string[];
+  productName?: string;
+  belongType: Array<string | number>;
+  stockOutDest: string[];
+  /** 出库门店（单选；门店 ID 雪花 > 2^53 全链路 string；空 = 不限） */
+  outStoreId?: string;
+}>({
   dateRange: defaultDateRange(),
   productName: undefined,
   belongType: [],
-  stockOutDest: []
+  stockOutDest: [],
+  outStoreId: ''
 });
+
+const storeOptions = ref<StoreVO[]>([]);
+const storeSelectOptions = computed(() => storeOptions.value.map((s) => ({ label: s.storeName, value: String(s.id) })));
 
 const searchSchema = computed<SearchFieldSchema[]>(() => [
   { field: 'dateRange', label: t('inoutStat.field.date'), type: 'daterange' },
   { field: 'productName', label: t('inoutStat.field.productName'), type: 'input' },
   { field: 'stockOutDest', label: t('inoutStat.field.outDest'), type: 'select', multiple: true, dictType: 'djs_stock_out_dest' },
+  { field: 'outStoreId', label: t('inoutStat.field.outStore'), type: 'select', options: storeSelectOptions.value, clearable: true },
   { field: 'belongType', label: t('inoutStat.field.productType'), type: 'select', multiple: true, dictType: 'djs_belong_type' }
 ]);
 
@@ -129,7 +143,8 @@ function buildQuery(): Omit<InoutStatQuery, 'pageNum' | 'pageSize'> {
     dateTo: to || undefined,
     productName: searchModel.productName || undefined,
     belongTypes: Array.isArray(searchModel.belongType) && searchModel.belongType.length ? searchModel.belongType.map((v) => String(v)) : undefined,
-    stockOutDests: Array.isArray(searchModel.stockOutDest) && searchModel.stockOutDest.length ? searchModel.stockOutDest : undefined
+    stockOutDests: Array.isArray(searchModel.stockOutDest) && searchModel.stockOutDest.length ? searchModel.stockOutDest : undefined,
+    outStoreId: searchModel.outStoreId || undefined
   };
 }
 
@@ -161,8 +176,14 @@ function handleReset() {
   searchModel.productName = undefined;
   searchModel.belongType = [];
   searchModel.stockOutDest = [];
+  searchModel.outStoreId = '';
   pageNum.value = 1;
   loadList();
+}
+
+async function loadStoreOptions() {
+  const res = (await listStore({ pageNum: 1, pageSize: 500 })) as unknown as { rows?: StoreVO[] };
+  storeOptions.value = res.rows ?? [];
 }
 
 function handlePageChange(pn: number, ps: number) {
@@ -190,5 +211,6 @@ function handleExport() {
 
 onMounted(() => {
   loadList();
+  loadStoreOptions();
 });
 </script>
