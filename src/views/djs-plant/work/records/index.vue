@@ -17,6 +17,7 @@
       :show-batch-del="false"
       :show-row-edit="false"
       :show-row-del="false"
+      :action-width="120"
       perm-prefix="djs:plant:farm"
       @search="handleSearch"
       @reset="handleReset"
@@ -41,36 +42,17 @@
 import BizTable from '@/components/BizTable/index.vue';
 import type { BizRow, BizTableColumn, BizTableExpose, SearchFieldSchema } from '@/components/BizTable/types';
 import RecordDetailDrawer from './components/RecordDetailDrawer.vue';
-import { listFarmRecords } from '@/api/djs-plant/farm-records';
+import { DEFAULT_FARM_RECORD_TYPES, listFarmRecords } from '@/api/djs-plant/farm-records';
 import { listAllTeam } from '@/api/djs-plant/team';
 import { listAllZone } from '@/api/djs-plant/zone';
 import type { FarmRecordQuery, FarmRecordVO } from '@/api/djs-plant/farm-records/types';
 import { useI18n } from 'vue-i18n';
+import { useDict } from '@/utils/dict';
 
 const { t } = useI18n();
 const { proxy } = getCurrentInstance() as ComponentInternalInstance;
 
-/**
- * 农事记录页只列「农事」类（灾害记录 / 采摘活动有独立页，不在此页）。
- * 默认 farm_work_type 范围 = 全部农事类排除 disaster（灾害）+ harvest_activity（游客采摘活动）。
- * 顶部农事类型搜索下拉同此排除集（farmTypeOptions）；选中某类则收窄到该单类。
- * 注意：harvest（普通采收 is_pick=2，AppletPickServiceImpl 写入）属本页应显示的农事类，必须在默认集内，
- * 否则采收记录在不选筛选时列表 + 导出都看不到（与下拉可选集自相矛盾）。
- */
-const EXCLUDED_WORK_TYPES = ['disaster', 'harvest_activity'];
-const DEFAULT_WORK_TYPES = [
-  'tillage_break',
-  'tillage_prepare',
-  'rotation',
-  'transplant',
-  'water_fertilize',
-  'irrigation',
-  'fertilize',
-  'weed',
-  'pest_control',
-  'pruning',
-  'harvest'
-];
+const EXCLUDED_FILTER_TYPES = ['disaster', 'harvest_activity', 'harvest'];
 
 const tableRef = ref<BizTableExpose>();
 const list = ref<FarmRecordVO[]>([]);
@@ -85,13 +67,20 @@ const currentId = ref<string>('');
 const teamOptions = ref<Array<{ label: string; value: string }>>([]);
 const zoneOptions = ref<Array<{ label: string; value: string }>>([]);
 
-// 农事类型下拉（djs_farm_work_type 排除灾害 + 采摘活动 —— 这两类有独立页）
-const { djs_farm_work_type } = toRefs<any>(proxy?.useDict('djs_farm_work_type'));
-const farmTypeOptions = computed<Array<{ label: string; value: string }>>(() =>
-  (djs_farm_work_type?.value ?? []).filter((d: any) => !EXCLUDED_WORK_TYPES.includes(d.value)).map((d: any) => ({ label: d.label, value: d.value }))
-);
+const dict = useDict('djs_farm_work_type');
+const farmTypeOptions = computed(() => dict.djs_farm_work_type.filter((option) => !EXCLUDED_FILTER_TYPES.includes(String(option.value))));
 
-const searchModel = reactive<Record<string, any>>({
+interface FarmRecordSearch {
+  farmType?: string;
+  farmDate?: [string, string];
+  cropName?: string;
+  zoneId?: string;
+  plotCode?: string;
+  plotName?: string;
+  farmBy?: string;
+}
+
+const initialSearch = (): FarmRecordSearch => ({
   farmType: undefined,
   farmDate: undefined,
   cropName: undefined,
@@ -100,6 +89,7 @@ const searchModel = reactive<Record<string, any>>({
   plotName: undefined,
   farmBy: undefined
 });
+const searchModel = reactive(initialSearch());
 
 const searchSchema = computed<SearchFieldSchema[]>(() => [
   { field: 'farmType', label: t('plantWork.field.farmType'), type: 'select', options: farmTypeOptions.value },
@@ -112,53 +102,49 @@ const searchSchema = computed<SearchFieldSchema[]>(() => [
 ]);
 
 const columns = computed<BizTableColumn[]>(() => [
-  { prop: 'recordNo', label: t('plantWork.column.recordNo'), minWidth: 150, showOverflowTooltip: true },
-  { prop: 'farmDate', label: t('plantWork.column.farmDate'), width: 120, align: 'center' },
-  { prop: 'farmType', label: t('plantWork.column.farmType'), minWidth: 110, align: 'center', dictType: 'djs_farm_work_type' },
+  { prop: 'recordNo', label: t('plantWork.column.recordNo'), minWidth: 145, showOverflowTooltip: true },
+  { prop: 'farmDate', label: t('plantWork.column.farmDate'), width: 110, align: 'center' },
+  { prop: 'farmType', label: t('plantWork.column.farmType'), minWidth: 100, align: 'center', dictType: 'djs_farm_work_type' },
   // 地块所属片区（plotZoneName 由后端 enrichRefs 每行 enrich 返回），列在地块编号之前
-  { prop: 'plotZoneName', label: t('plantWork.column.plotZone'), minWidth: 130, showOverflowTooltip: true },
+  { prop: 'plotZoneName', label: t('plantWork.column.plotZone'), minWidth: 90, showOverflowTooltip: true },
   // 地块编号列对齐原型「地块编号」（如 A-D-001）；plotCode 由后端 FarmRecordsVo service enrich 返回
-  { prop: 'plotCode', label: t('plantWork.column.plotCode'), minWidth: 130, showOverflowTooltip: true },
-  { prop: 'plotName', label: t('plantWork.column.plotName'), minWidth: 130, showOverflowTooltip: true },
-  { prop: 'cropName', label: t('plantWork.column.cropName'), minWidth: 130, showOverflowTooltip: true },
+  { prop: 'plotCode', label: t('plantWork.column.plotCode'), minWidth: 120, showOverflowTooltip: true },
+  { prop: 'plotName', label: t('plantWork.column.plotName'), minWidth: 110, showOverflowTooltip: true },
+  { prop: 'cropName', label: t('plantWork.column.cropName'), minWidth: 90, showOverflowTooltip: true },
+  { prop: 'remark', label: t('plantWork.column.remark'), minWidth: 140, showOverflowTooltip: true },
   {
     prop: 'teamName',
     label: t('plantWork.column.teamName'),
-    minWidth: 130,
+    minWidth: 100,
     showOverflowTooltip: true,
     formatter: (row: BizRow) => {
       const r = row as unknown as { teamNames?: string[]; teamName?: string };
       return r.teamNames && r.teamNames.length ? r.teamNames.join('、') : (r.teamName ?? '-');
     }
   },
+  { prop: 'createByName', label: t('plantWork.column.createByName'), minWidth: 90, showOverflowTooltip: true },
   { prop: 'createTime', label: t('plantWork.column.createTime'), width: 160, align: 'center', formatter: 'datetime' }
 ]);
 
 // 选了农事类型 → 单类；否则默认全部农事类（排除灾害 + 采摘活动）
-function resolveWorkTypes(): string[] {
-  return searchModel.farmType ? [searchModel.farmType] : DEFAULT_WORK_TYPES;
-}
-
-function buildQuery(): FarmRecordQuery {
+function buildFilters(): Omit<FarmRecordQuery, keyof PageQuery> {
   const range = searchModel.farmDate;
   return {
-    pageNum: pageNum.value,
-    pageSize: pageSize.value,
-    farmWorkTypes: resolveWorkTypes(),
+    farmWorkTypes: searchModel.farmType ? [searchModel.farmType] : DEFAULT_FARM_RECORD_TYPES,
     cropName: searchModel.cropName || undefined,
     zoneId: searchModel.zoneId || undefined,
     plotCode: searchModel.plotCode || undefined,
     plotName: searchModel.plotName || undefined,
     farmBy: searchModel.farmBy || undefined,
-    farmDateBegin: Array.isArray(range) && range[0] ? range[0] : undefined,
-    farmDateEnd: Array.isArray(range) && range[1] ? range[1] : undefined
+    farmDateBegin: range?.[0],
+    farmDateEnd: range?.[1]
   };
 }
 
 async function fetchList() {
   loading.value = true;
   try {
-    const res = await listFarmRecords(buildQuery());
+    const res = await listFarmRecords({ ...buildFilters(), pageNum: pageNum.value, pageSize: pageSize.value });
     list.value = (res.rows ?? res.data ?? []) as FarmRecordVO[];
     total.value = res.total ?? 0;
   } finally {
@@ -188,13 +174,13 @@ async function loadZoneOptions() {
   }
 }
 
-function handleSearch(payload: Record<string, any>) {
+function handleSearch(payload: FarmRecordSearch) {
   Object.assign(searchModel, payload);
   pageNum.value = 1;
   fetchList();
 }
 function handleReset() {
-  Object.keys(searchModel).forEach((k) => (searchModel[k] = undefined));
+  Object.assign(searchModel, initialSearch());
   pageNum.value = 1;
   fetchList();
 }
@@ -208,21 +194,7 @@ function handleViewDetail(row: BizRow) {
   detailVisible.value = true;
 }
 function handleExport() {
-  const range = searchModel.farmDate;
-  proxy?.download(
-    'djs/plant/farm/export',
-    {
-      farmWorkTypes: resolveWorkTypes(),
-      cropName: searchModel.cropName || undefined,
-      zoneId: searchModel.zoneId || undefined,
-      plotCode: searchModel.plotCode || undefined,
-      plotName: searchModel.plotName || undefined,
-      farmBy: searchModel.farmBy || undefined,
-      farmDateBegin: Array.isArray(range) && range[0] ? range[0] : undefined,
-      farmDateEnd: Array.isArray(range) && range[1] ? range[1] : undefined
-    },
-    `farm_records_${new Date().getTime()}.xlsx`
-  );
+  proxy?.download('djs/plant/farm/export', buildFilters(), `farm_records_${Date.now()}.xlsx`);
 }
 
 onMounted(() => {

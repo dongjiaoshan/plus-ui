@@ -14,9 +14,23 @@
       <!-- tab1 产量绩效：按作物分行（采摘量 × 单价快照 = 该作物绩效额） -->
       <el-tab-pane :label="t('plantPerformance.detail.tabYield')" name="yield">
         <el-table v-loading="loading" :data="cropRows" border size="small" show-summary :summary-method="yieldSummary">
-          <el-table-column prop="cropName" :label="t('plantPerformance.detail.cropName')" min-width="120" show-overflow-tooltip align="center" header-align="center" />
+          <el-table-column
+            prop="cropName"
+            :label="t('plantPerformance.detail.cropName')"
+            min-width="120"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
           <!-- V6 row20：作物旁边跟产品 —— 绩效已按「作物 × 产品」结算，单价取该产品配置的绩效金额 -->
-          <el-table-column prop="productName" :label="t('plantPerformance.detail.productName')" min-width="120" show-overflow-tooltip align="center" header-align="center">
+          <el-table-column
+            prop="productName"
+            :label="t('plantPerformance.detail.productName')"
+            min-width="120"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          >
             <template #default="{ row }">{{ row.productName || '-' }}</template>
           </el-table-column>
           <el-table-column :label="t('plantPerformance.detail.cropPickWeight')" width="130" align="center" header-align="center">
@@ -40,13 +54,27 @@
       <!-- tab2 农事记录（按班组 + 月份过滤，复用 PLT-WORK-002 接口） -->
       <el-tab-pane :label="t('plantPerformance.detail.tabFarm')" name="farm">
         <el-table v-loading="farmLoading" :data="farmList" border size="small" height="480">
-          <el-table-column prop="recordNo" :label="t('plantPerformance.detail.recordNo')" min-width="150" show-overflow-tooltip align="center" header-align="center" />
+          <el-table-column
+            prop="recordNo"
+            :label="t('plantPerformance.detail.recordNo')"
+            min-width="150"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
           <el-table-column prop="farmType" :label="t('plantPerformance.detail.farmType')" width="110" align="center" header-align="center">
             <template #default="{ row }">
               <dict-tag :options="farmWorkTypeDict" :value="row.farmType" />
             </template>
           </el-table-column>
-          <el-table-column prop="plotName" :label="t('plantPerformance.detail.plot')" min-width="120" show-overflow-tooltip align="center" header-align="center" />
+          <el-table-column
+            prop="plotName"
+            :label="t('plantPerformance.detail.plot')"
+            min-width="120"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
           <el-table-column prop="farmDate" :label="t('plantPerformance.detail.farmDate')" width="120" align="center" header-align="center" />
         </el-table>
         <div class="mt-2 text-xs text-gray-400">{{ t('plantPerformance.detail.farmCount', { count: farmList.length }) }}</div>
@@ -58,7 +86,7 @@
 <script setup name="PerformanceDetailDrawer" lang="ts">
 import { getCropRows } from '@/api/djs-plant/performance';
 import type { PlantWorkPerformanceVO } from '@/api/djs-plant/performance/types';
-import { listFarmRecords } from '@/api/djs-plant/farm-records';
+import { DEFAULT_FARM_RECORD_TYPES, listFarmRecords } from '@/api/djs-plant/farm-records';
 import type { FarmRecordQuery, FarmRecordVO } from '@/api/djs-plant/farm-records/types';
 import { useI18n } from 'vue-i18n';
 import { getCurrentInstance } from 'vue';
@@ -79,6 +107,9 @@ const loading = ref(false);
 const farmLoading = ref(false);
 const cropRows = ref<PlantWorkPerformanceVO[]>([]);
 const farmList = ref<FarmRecordVO[]>([]);
+const performanceFarmTypes = [...DEFAULT_FARM_RECORD_TYPES, 'disaster', 'harvest_activity'].filter(
+  (type) => type !== 'sowing' && type !== 'planting'
+);
 
 /**
  * 产量绩效表合计行。列序：0 作物 / 1 产品 / 2 采摘量 / 3 绩效百分比 / 4 单价 / 5 绩效额。
@@ -126,6 +157,7 @@ async function loadFarmRecords(teamId?: string, statMonth?: string) {
       pageNum: 1,
       pageSize: 200,
       farmBy: teamId,
+      farmWorkTypes: performanceFarmTypes,
       farmDateBegin: begin,
       farmDateEnd: end
     };

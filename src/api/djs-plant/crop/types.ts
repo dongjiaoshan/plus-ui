@@ -13,6 +13,7 @@ export interface CropInfoVO extends BaseEntity {
   cropFamily?: string;
   /** 作物属（自由文本，例 芸薹属） */
   cropGenus?: string;
+  needsTransplant?: 0 | 1 | null;
   /** 关联产品名称（后端按作物产品配置的全部产品名「、」拼接） */
   relatedProductName?: string;
   plantingSeason?: string;
@@ -56,6 +57,7 @@ export interface CropInfoForm {
   cropFamily?: string;
   /** 作物属（自由文本，例 芸薹属） */
   cropGenus?: string;
+  needsTransplant: 0 | 1;
   /** 多选逗号分隔（spring,summer 等） */
   plantingSeason?: string;
   sowingPeriod?: string;

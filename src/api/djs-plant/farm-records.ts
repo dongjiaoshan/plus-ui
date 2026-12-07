@@ -2,6 +2,24 @@ import request from '@/utils/request';
 import { AxiosPromise } from 'axios';
 import type { DisasterRecordQuery, DisasterRecordVO, FarmRecordQuery, FarmRecordVO } from './farm-records/types';
 
+export const DEFAULT_FARM_RECORD_TYPES = [
+  'tillage_break',
+  'tillage_prepare',
+  'rotation',
+  'transplant',
+  'water_fertilize',
+  'irrigation',
+  'fertilize',
+  'weed',
+  'pest_control',
+  'pruning',
+  'harvest',
+  'sowing',
+  'planting',
+  'harvest_start',
+  'harvest_end'
+];
+
 /**
  * 农事记录 API。
  *

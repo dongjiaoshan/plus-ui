@@ -2185,6 +2185,7 @@ export default {
       cropFamily: 'Crop Family',
       cropGenus: 'Crop Genus',
       relatedProduct: 'Related Product',
+      needsTransplant: 'Needs Transplant?',
       plantingSeason: 'Planting Season',
       sowingPeriod: 'Sowing Period',
       maxCycle: 'Max Cycle (days)',
@@ -4928,6 +4929,7 @@ export default {
       cropName: 'Crop',
       teamName: 'Work Team',
       remark: 'Remark',
+      createByName: 'Registered By',
       createTime: 'Created At',
       disasterType: 'Disaster Type',
       lossRate: 'Loss Rate',
@@ -4958,6 +4960,11 @@ export default {
       noProof: 'No proof photo',
       notFound: 'Record not found'
     }
+  },
+  plantFarmTrace: {
+    title: 'Farm Traceability',
+    detailTitle: 'Farm Traceability Detail',
+    empty: 'No farm traceability records'
   },
   // Plant - Team Performance (PLT-PERF-001)
   plantPerformance: {
@@ -5306,7 +5313,12 @@ export default {
       pruning: 'Pruning',
       rotation: 'Rotation',
       disaster: 'Disaster Loss',
-      harvestActivity: 'Harvest'
+      harvestActivity: 'Harvest',
+      sowing: 'Sowing',
+      planting: 'Planting / Transplanting',
+      harvest: 'Harvest',
+      harvestStart: 'Harvest Start',
+      harvestEnd: 'Harvest Complete'
     },
     pigSex: {
       female: 'Female',

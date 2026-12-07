@@ -2172,6 +2172,7 @@ export default {
       cropFamily: '作物科属',
       cropGenus: '作物属',
       relatedProduct: '关联产品',
+      needsTransplant: '是否需要移栽',
       plantingSeason: '种植季节',
       sowingPeriod: '适宜播种期',
       maxCycle: '生长最大周期(天)',
@@ -4912,6 +4913,7 @@ export default {
       cropName: '作物',
       teamName: '处理班组',
       remark: '备注',
+      createByName: '登记人',
       createTime: '登记时间',
       disasterType: '灾害类型',
       lossRate: '损失率',
@@ -4942,6 +4944,11 @@ export default {
       noProof: '无凭证图',
       notFound: '记录不存在'
     }
+  },
+  plantFarmTrace: {
+    title: '农事追溯',
+    detailTitle: '农事追溯详情',
+    empty: '暂无农事追溯记录'
   },
   // 种植 - 班组绩效（PLT-PERF-001）
   plantPerformance: {
@@ -5289,7 +5296,12 @@ export default {
       pruning: '整枝绑蔓',
       rotation: '退茬',
       disaster: '灾害损失',
-      harvestActivity: '采摘活动'
+      harvestActivity: '采摘活动',
+      sowing: '播种',
+      planting: '种植/移栽',
+      harvest: '采收',
+      harvestStart: '采摘开始',
+      harvestEnd: '采摘完成'
     },
     pigSex: {
       female: '母',

@@ -33,7 +33,7 @@ const MEDICATION_TYPE_KEYS: Record<string, string> = {
   vaccine: 'vaccine'
 };
 
-/** 农事类型码 → i18n key 后缀（对齐后端 djs_farm_work_type 12 类）。 */
+/** 农事类型码 → i18n key 后缀（对齐后端 djs_farm_work_type）。 */
 const FARM_WORK_TYPE_KEYS: Record<string, string> = {
   tillage_break: 'tillageBreak',
   tillage_prepare: 'tillagePrepare',
@@ -46,7 +46,12 @@ const FARM_WORK_TYPE_KEYS: Record<string, string> = {
   pruning: 'pruning',
   rotation: 'rotation',
   disaster: 'disaster',
-  harvest_activity: 'harvestActivity'
+  harvest_activity: 'harvestActivity',
+  sowing: 'sowing',
+  planting: 'planting',
+  harvest: 'harvest',
+  harvest_start: 'harvestStart',
+  harvest_end: 'harvestEnd'
 };
 
 /** 猪只性别码 → i18n key 后缀（F=母 M=公）。 */
