@@ -183,7 +183,11 @@
               <el-radio v-for="d in djs_yes_no" :key="d.value" :value="Number(d.value)">{{ d.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
-          <!-- V7 row100：支持外购=是 且 类别=果蔬产品时，紧贴在「是否支持外购」下方配追溯关联的果蔬原材料（可多选、非必填） -->
+          <el-form-item v-if="form.productAttr === 1" :label="t('product.field.allowStoreOrder')" prop="allowStoreOrder">
+            <el-radio-group v-model="form.allowStoreOrder">
+              <el-radio v-for="d in djs_yes_no" :key="d.value" :value="Number(d.value)">{{ d.label }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
           <el-form-item v-if="showOutsourceTrace" :label="t('product.field.outsourceTrace')" prop="outsourceTraceMaterialIds">
             <el-select
               v-model="form.outsourceTraceMaterialIds"
@@ -261,7 +265,7 @@ const supplierOptions = ref<Array<{ id: number | string; supplierName: string }>
 const rawMaterialPool = ref<ProductInfoVO[]>([]);
 /** 存储库位下拉（row118/119：归属类型右侧选存储库位，入库时锁定到此库位） */
 const locationOptions = ref<Array<{ id: number | string; locationName: string }>>([]);
-/** 外购追溯码配置候选：全部果蔬类原材料产品（不过滤状态、不排除自身） */
+/** 外购追溯码配置候选包含启用和停用的自产果蔬、干货原材料。 */
 const outsourceTraceCandidates = ref<ProductInfoVO[]>([]);
 
 const defaultForm = (): ProductInfoForm => ({
@@ -286,6 +290,7 @@ const defaultForm = (): ProductInfoForm => ({
   isDelivery: 1,
   supplierId: undefined,
   isBuyOut: 0,
+  allowStoreOrder: 1,
   isMaterialSold: 0,
   outsourceTraceMaterialIds: [],
   remark: undefined
@@ -306,8 +311,10 @@ const workshopSelection = computed<string[]>({
   }
 });
 
-/** 「外购追溯码配置」显示条件：自产 + 支持外购=是 + 产品类别=果蔬产品（与后端判定一致） */
-const showOutsourceTrace = computed(() => form.value.productType === 1 && form.value.isBuyOut === 1 && form.value.belongType === 'vegetable');
+const outsourceTraceBelongTypes = ['vegetable', 'dry_good'];
+const showOutsourceTrace = computed(
+  () => form.value.productType === 1 && form.value.isBuyOut === 1 && outsourceTraceBelongTypes.includes(form.value.belongType ?? '')
+);
 
 /** 条件不再满足（关掉支持外购 / 改类别）时清掉已选原材料 */
 const clearOutsourceTraceIfHidden = () => {
@@ -619,15 +626,18 @@ const loadProductCandidates = async (excludeId?: number | string) => {
   }
 };
 
-/**
- * 「外购追溯码配置」候选：自产果蔬类原材料（需求原文「所有的原材料产品」，不过滤启停状态）。
- * 只有产品配置入口（可建自产产品）用得到，商品配置入口不拉。
- */
 const loadOutsourceTraceCandidates = async () => {
   if (allowedTypes.value.length > 0 && !allowedTypes.value.includes(1)) return;
   try {
-    const res = await listProduct({ pageNum: 1, pageSize: 500, productType: 1, productAttr: 2, belongType: 'vegetable' });
-    outsourceTraceCandidates.value = (res.rows ?? res.data ?? []) as ProductInfoVO[];
+    const query = { pageSize: 500, productType: 1, productAttr: 2, belongTypes: outsourceTraceBelongTypes };
+    type ProductPage = { rows: ProductInfoVO[]; total: number };
+    const first = (await listProduct({ ...query, pageNum: 1 })) as unknown as ProductPage;
+    const rows = [...first.rows];
+    for (let pageNum = 2; pageNum <= Math.ceil(first.total / query.pageSize); pageNum++) {
+      const page = (await listProduct({ ...query, pageNum })) as unknown as ProductPage;
+      rows.push(...page.rows);
+    }
+    outsourceTraceCandidates.value = rows;
   } catch (e) {
     console.warn('[ProductInfoForm] loadOutsourceTraceCandidates failed', e);
     outsourceTraceCandidates.value = [];
@@ -644,6 +654,7 @@ const submit = () => {
       // 不满足显示条件时一律提交空列表，不带用户看不见的配置
       const payload: ProductInfoForm = {
         ...form.value,
+        allowStoreOrder: form.value.productType === 1 && form.value.productAttr === 1 ? form.value.allowStoreOrder : undefined,
         outsourceTraceMaterialIds: showOutsourceTrace.value ? (form.value.outsourceTraceMaterialIds ?? []) : []
       };
       if (payload.id) {

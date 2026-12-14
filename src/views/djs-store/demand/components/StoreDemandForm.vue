@@ -158,7 +158,15 @@ async function loadProductOptions() {
     const belongType = effectiveType.value === 'other' ? undefined : effectiveType.value;
     // withDisplayName：果蔬候选按原材料作物有效有机证书解析展示名（有证=产品名 / 无证=别名），与下单定格一致。
     // productTypes=[1]：门店只下单自产产品（含礼盒），外购商品（product_type=2）是生产投入品，走采购入库 → 物资领用（doc/14 §5）。
-    const res = await listProduct({ pageNum: 1, pageSize: 500, productTypes: [1], belongType, productStatus: 0, withDisplayName: true });
+    const res = await listProduct({
+      pageNum: 1,
+      pageSize: 500,
+      productTypes: [1],
+      belongType,
+      productStatus: 0,
+      forStoreOrder: true,
+      withDisplayName: true
+    });
     const rows = ((res as unknown as { rows?: ProductInfoVO[] }).rows ?? []) as ProductInfoVO[];
     // 前端兜底同口径（服务端已按 productTypes 过滤）
     let list = rows.filter((p) => Number(p.productType) === 1);

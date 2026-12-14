@@ -108,7 +108,7 @@ const farmLoading = ref(false);
 const cropRows = ref<PlantWorkPerformanceVO[]>([]);
 const farmList = ref<FarmRecordVO[]>([]);
 const performanceFarmTypes = [...DEFAULT_FARM_RECORD_TYPES, 'disaster', 'harvest_activity'].filter(
-  (type) => type !== 'sowing' && type !== 'planting'
+  (type) => !['sowing', 'planting', 'transplanting'].includes(type)
 );
 
 /**

@@ -35,11 +35,6 @@
       @export="handleExport"
       @page-change="(pn: number, ps: number) => handlePageChange(pn, ps)"
     >
-      <!-- 退回门店：单位退回展示退回单位名（后端已统一回填到 storeName），前端不再分叉 -->
-      <template #cell-storeName="{ row }">
-        <span>{{ (row as ReturnStoreDailyVO).storeName || '—' }}</span>
-      </template>
-
       <!-- 操作：待处理 → 退回处理；已处理 → 查看详情 -->
       <template #action="{ row }">
         <el-button
@@ -74,9 +69,8 @@
 <script setup name="StoreReturnOps" lang="ts">
 import BizTable from '@/components/BizTable/index.vue';
 import type { BizTableColumn, BizTableExpose, SearchFieldSchema } from '@/components/BizTable/types';
-import { listReturnStoreDaily } from '@/api/djs-warehouse/storeReturn';
+import { listReturnOwnerOptions, listReturnStoreDaily } from '@/api/djs-warehouse/storeReturn';
 import type { ReturnProductQuery, ReturnStoreDailyVO } from '@/api/djs-warehouse/return/types';
-import { listReturnOwnerOptions } from '@/api/djs-warehouse/storeReturn';
 import type { StoreReturnOwnerOptionVO } from '@/api/djs-store/return/types';
 import ReturnOpsDrawer from './components/ReturnOpsDrawer.vue';
 import UnitReturnCreateDialog from './components/UnitReturnCreateDialog.vue';
@@ -84,7 +78,7 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 const { proxy } = getCurrentInstance() as ComponentInternalInstance;
-const { djs_store_return_type } = toRefs<any>(proxy?.useDict('djs_store_return_type'));
+const dicts = proxy?.useDict('djs_store_return_type');
 
 const tableRef = ref<BizTableExpose>();
 
@@ -94,55 +88,36 @@ const loading = ref(false);
 const pageNum = ref(1);
 const pageSize = ref(10);
 
-const searchModel = reactive<Record<string, any>>({
-  returnDate: undefined,
-  returnType: undefined,
-  owner: undefined,
-  returnStatus: undefined
+const emptySearchModel = () => ({
+  returnDate: undefined as string[] | undefined,
+  returnType: undefined as string | undefined,
+  storeId: undefined as string | undefined,
+  returnUnit: undefined as string | undefined,
+  returnStatus: undefined as string | undefined
 });
+const searchModel = reactive(emptySearchModel());
 
-/**
- * 退回门店下拉数据源（row222）：现有退回记录里出现过的门店 / 退回单位去重，不是全量门店档案。
- *
- * 一个下拉里混着两种主体，故 value 带前缀区分：`store:<门店id>` / `unit:<退回单位字典value>`，
- * 提交查询时再拆回 storeId / returnUnit 两个互斥条件。不做成两个下拉：列表上它们本来就共用
- * 「退回门店」一列，拆成两个筛选框反而要用户先判断这一行是哪种类型。
- */
 const ownerOptions = ref<StoreReturnOwnerOptionVO[]>([]);
-const OWNER_STORE = 'store';
-const ownerSearchOptions = computed(() =>
-  ownerOptions.value.map((o) => ({
-    label: o.label,
-    value: o.returnType === OWNER_STORE ? `store:${o.storeId}` : `unit:${o.returnUnit}`
-  }))
+const storeOptions = computed(() =>
+  ownerOptions.value.flatMap((o) => (o.returnType === 'store' && o.storeId ? [{ label: o.label, value: o.storeId }] : []))
+);
+const unitOptions = computed(() =>
+  ownerOptions.value.flatMap((o) => (o.returnType === 'unit' && o.returnUnit ? [{ label: o.label, value: o.returnUnit }] : []))
 );
 
-/** 退回类型下拉：走字典（store=门店退回 / unit=单位退回），不硬编码文案。 */
-const returnTypeOptions = computed<Array<{ label: string; value: string }>>(() =>
-  (djs_store_return_type?.value ?? []).map((d: any) => ({ label: d.label, value: d.value }))
-);
-
-/** 四个搜索条件（甲方 row213 第 2 条）：退回日期 / 退回类型 / 退回门店 / 状态。 */
 const searchSchema = computed<SearchFieldSchema[]>(() => [
   { field: 'returnDate', label: t('djs.warehouse.storeReturn.returnDate'), type: 'daterange' },
-  { field: 'returnType', label: t('djs.warehouse.storeReturn.returnType'), type: 'select', options: returnTypeOptions.value },
-  {
-    field: 'owner',
-    label: t('djs.warehouse.storeReturn.returnStore'),
-    type: 'select',
-    options: ownerSearchOptions.value,
-    clearable: true
-    // 不再按退回类型置灰：下拉里现在两种主体都有（门店项与单位项），
-    // 选中哪一项就下推哪一个条件，选「单位退回」时按单位筛是合法组合。
-  },
+  { field: 'returnType', label: t('djs.warehouse.storeReturn.returnType'), type: 'select', options: dicts?.djs_store_return_type ?? [] },
+  { field: 'storeId', label: t('djs.warehouse.storeReturn.returnStore'), type: 'select', options: storeOptions.value, clearable: true },
+  { field: 'returnUnit', label: t('djs.warehouse.storeReturn.returnUnit'), type: 'select', options: unitOptions.value, clearable: true },
   { field: 'returnStatus', label: t('djs.warehouse.storeReturn.returnStatus'), type: 'select', dictType: 'djs_store_return_status' }
 ]);
 
-/** 12 列（甲方 row213 第 3 条），末列由 BizTable 的操作列提供。 */
 const columns = computed<BizTableColumn[]>(() => [
   { prop: 'returnDate', label: t('djs.warehouse.storeReturn.returnDate'), minWidth: 110 },
   { prop: 'returnType', label: t('djs.warehouse.storeReturn.returnType'), minWidth: 100, dictType: 'djs_store_return_type' },
   { prop: 'storeName', label: t('djs.warehouse.storeReturn.returnStore'), minWidth: 140, showOverflowTooltip: true },
+  { prop: 'returnUnitName', label: t('djs.warehouse.storeReturn.returnUnit'), minWidth: 140, showOverflowTooltip: true },
   { prop: 'returnStatus', label: t('djs.warehouse.storeReturn.returnStatus'), minWidth: 100, dictType: 'djs_store_return_status' },
   { prop: 'porkKindCount', label: t('djs.warehouse.storeReturn.porkKindCount'), minWidth: 130 },
   { prop: 'vegKindCount', label: t('djs.warehouse.storeReturn.vegKindCount'), minWidth: 130 },
@@ -171,18 +146,11 @@ function openCreate() {
 
 // searchModel → 后端 query（退回日期 daterange 拆成 returnDateFrom/returnDateTo）
 function buildQueryParams(): ReturnProductQuery {
-  const range = (searchModel.returnDate as string[] | undefined) ?? [];
-  const returnType = searchModel.returnType || undefined;
-  // row222：下拉 value 形如 `store:<id>` / `unit:<字典value>`，在这里拆回两个互斥条件。
-  // 单位 value 本身可能含冒号，故只按**第一个**冒号切，右半原样保留。
-  const owner = (searchModel.owner as string | undefined) || '';
-  const sep = owner.indexOf(':');
-  const ownerKind = sep < 0 ? '' : owner.slice(0, sep);
-  const ownerVal = sep < 0 ? '' : owner.slice(sep + 1);
+  const range = searchModel.returnDate ?? [];
   return {
-    returnType,
-    storeId: ownerKind === OWNER_STORE ? ownerVal || undefined : undefined,
-    returnUnit: ownerKind === 'unit' ? ownerVal || undefined : undefined,
+    returnType: searchModel.returnType || undefined,
+    storeId: searchModel.storeId || undefined,
+    returnUnit: searchModel.returnUnit || undefined,
     returnStatus: searchModel.returnStatus || undefined,
     returnDateFrom: range[0] || undefined,
     returnDateTo: range[1] || undefined
@@ -192,11 +160,11 @@ function buildQueryParams(): ReturnProductQuery {
 async function loadList() {
   loading.value = true;
   try {
-    const res: any = await listReturnStoreDaily({
+    const res = (await listReturnStoreDaily({
       ...buildQueryParams(),
       pageNum: pageNum.value,
       pageSize: pageSize.value
-    });
+    })) as unknown as { rows: ReturnStoreDailyVO[]; total: number };
     const rows: ReturnStoreDailyVO[] = res?.rows ?? [];
     rows.forEach((r) => {
       // 行键 = 类型 + 日期 + 门店/退回单位：单位退回没有 storeId，只靠日期会与门店行撞键，
@@ -210,18 +178,14 @@ async function loadList() {
   }
 }
 
-function handleSearch(payload?: Record<string, any>) {
-  Object.assign(searchModel, payload ?? {});
-  // row222 起「退回门店」下拉里同时有门店项与退回单位项，「单位退回 + 某个单位」是**合法组合**，
-  // 不能再像以前那样一选单位退回就把它清掉（清掉等于把用户刚选的条件在他眼前抹了，还静默少筛一道）。
+function handleSearch(payload?: Record<string, unknown>) {
+  Object.assign(searchModel, payload);
   pageNum.value = 1;
   loadList();
 }
 
 function handleReset() {
-  Object.keys(searchModel).forEach((k) => {
-    searchModel[k] = undefined;
-  });
+  Object.assign(searchModel, emptySearchModel());
   handleSearch();
 }
 
@@ -241,7 +205,7 @@ function handleExport() {
 }
 
 async function loadOwnerOptions() {
-  const res: any = await listReturnOwnerOptions();
+  const res = await listReturnOwnerOptions();
   ownerOptions.value = res?.data ?? [];
 }
 

@@ -430,6 +430,7 @@ async function loadProducts() {
       pageSize: PRODUCT_PAGE_SIZE,
       productTypes: [1],
       productStatus: 0,
+      forStoreOrder: true,
       withDisplayName: true
     })) as unknown as ProductPage;
     const rows: ProductInfoVO[] = [...((first.rows ?? first.data ?? []) as ProductInfoVO[])];
@@ -441,6 +442,7 @@ async function loadProducts() {
         pageSize: PRODUCT_PAGE_SIZE,
         productTypes: [1],
         productStatus: 0,
+        forStoreOrder: true,
         withDisplayName: true
       })) as unknown as ProductPage;
       rows.push(...((next.rows ?? next.data ?? []) as ProductInfoVO[]));

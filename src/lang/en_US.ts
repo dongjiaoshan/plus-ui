@@ -1465,6 +1465,7 @@ export default {
       isDelivery: 'Is delivery',
       isBuyOut: 'Buy-out',
       isBuyOutSupport: 'Support Purchase',
+      allowStoreOrder: 'Allow Store Orders',
       outsourceTrace: 'Purchase Trace Setup',
       isMaterialSold: 'Raw Material Resale',
       storeLocation: 'Store Location',
@@ -1488,7 +1489,7 @@ export default {
       productAlias: 'Optional, product alias',
       productMaterial: 'Related raw material product ID',
       productMaterialSelect: 'Select the related raw material product',
-      outsourceTrace: 'Select vegetable raw materials (multiple)',
+      outsourceTrace: 'Select vegetable or dry goods raw materials (multiple)',
       buyClass: 'Choose category (add via dict manager if empty)',
       supplierId: 'Choose supplier',
       storeLocation: 'Select storage location'
@@ -5316,6 +5317,7 @@ export default {
       harvestActivity: 'Harvest',
       sowing: 'Sowing',
       planting: 'Planting / Transplanting',
+      transplanting: 'Transplanting',
       harvest: 'Harvest',
       harvestStart: 'Harvest Start',
       harvestEnd: 'Harvest Complete'

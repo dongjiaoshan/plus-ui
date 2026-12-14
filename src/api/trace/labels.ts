@@ -49,6 +49,7 @@ const FARM_WORK_TYPE_KEYS: Record<string, string> = {
   harvest_activity: 'harvestActivity',
   sowing: 'sowing',
   planting: 'planting',
+  transplanting: 'transplanting',
   harvest: 'harvest',
   harvest_start: 'harvestStart',
   harvest_end: 'harvestEnd'

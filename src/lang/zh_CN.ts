@@ -1465,6 +1465,7 @@ export default {
       isDelivery: '是否发货产品',
       isBuyOut: '是否买断',
       isBuyOutSupport: '是否支持外购',
+      allowStoreOrder: '是否允许门店下单',
       outsourceTrace: '外购追溯码配置',
       isMaterialSold: '是否原材料外售',
       storeLocation: '存储仓库',
@@ -1488,7 +1489,7 @@ export default {
       productAlias: '选填，产品别名',
       productMaterial: '关联原材料产品 ID',
       productMaterialSelect: '请选择关联的原材料产品',
-      outsourceTrace: '请选择果蔬原材料产品（可多选）',
+      outsourceTrace: '请选择果蔬或干货原材料产品（可多选）',
       buyClass: '请选择商品类别（如字典空请到字典管理添加）',
       supplierId: '请选择供应商',
       storeLocation: '请选择存储库位'
@@ -5299,6 +5300,7 @@ export default {
       harvestActivity: '采摘活动',
       sowing: '播种',
       planting: '种植/移栽',
+      transplanting: '移栽',
       harvest: '采收',
       harvestStart: '采摘开始',
       harvestEnd: '采摘完成'

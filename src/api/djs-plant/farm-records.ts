@@ -16,6 +16,7 @@ export const DEFAULT_FARM_RECORD_TYPES = [
   'harvest',
   'sowing',
   'planting',
+  'transplanting',
   'harvest_start',
   'harvest_end'
 ];

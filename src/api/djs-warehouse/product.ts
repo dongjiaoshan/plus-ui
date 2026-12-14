@@ -8,17 +8,14 @@ import type { ProductFlowRecordVO, ProductInboundForm, ProductInfoForm, ProductI
  * 后端：org.dromara.djs.warehouse.product.controller.ProductInfoController  /djs/warehouse/product
  */
 
-/**
- * 分页查询产品列表。
- *
- * productTypes 数组（产品配置入口 {1}=自产含礼盒 / 商品配置 {2}=外购）以 CSV 传给后端（Spring 自动绑定 List<Integer>）。
- */
+/** 分页查询产品列表。集合参数以 CSV 传给后端。 */
 export const listProduct = (query: ProductInfoQuery): AxiosPromise<ProductInfoVO[]> => {
-  const { productTypes, ...rest } = query;
-  const params: Record<string, any> = { ...rest };
-  if (productTypes && productTypes.length > 0) {
-    params.productTypes = productTypes.join(',');
-  }
+  const { productTypes, belongTypes, ...rest } = query;
+  const params = {
+    ...rest,
+    productTypes: productTypes?.join(','),
+    belongTypes: belongTypes?.join(',')
+  };
   return request({
     url: '/djs/warehouse/product/list',
     method: 'get',
