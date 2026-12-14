@@ -2,8 +2,12 @@ import warehouseInout from './warehouseInout/en_US';
 import tareSpec from './tareSpec/en_US';
 import cutOutDaily from './cutOutDaily/en_US';
 import demandPrint from './demandPrint/en_US';
+import pigTrace from './pigTrace/en_US';
+import returnRecord from './returnRecord/en_US';
 
 export default {
+  pigTrace,
+  returnRecord,
   warehouseInout,
   tareSpec,
   cutOutDaily,
