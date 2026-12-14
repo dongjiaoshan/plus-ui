@@ -2639,6 +2639,20 @@ export default {
   },
   pickActivity: {
     pageTitle: 'Pick Activity',
+    detail: {
+      open: 'Details',
+      title: 'Pick Activity Details',
+      export: 'Export Details',
+      scope: 'Details and exports include sales and fresh vegetable receipts. Other historical destinations are included in the total.',
+      recordTime: 'Recorded At',
+      pickWeight: 'Recorded Weight',
+      pickDest: 'Pick Type',
+      sale: 'Sale',
+      fresh: 'Fresh Vegetable Receipt',
+      plotCodes: 'Plot Codes',
+      teamNames: 'Teams',
+      perfPercent: 'Performance Percentage'
+    },
     field: {
       activityDate: 'Activity Date',
       cropName: 'Crop'
@@ -2655,9 +2669,6 @@ export default {
       todayPickWeight: 'Today Picked (kg)',
       saleWeight: 'Sale (kg)',
       vegFreshWeight: 'Veg Fresh Room (kg)',
-      platformWeight: 'Platform (kg)',
-      lossWeight: 'Loss (kg)',
-      feedWeight: 'Feed (kg)',
       expectedYield: 'Expected Yield (kg)',
       cumulativePickWeight: 'Cumulative Picked (kg)'
     }

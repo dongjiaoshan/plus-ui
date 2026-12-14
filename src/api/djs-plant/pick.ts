@@ -5,6 +5,8 @@ import type {
   PickPlanGroupVO,
   PickSetScheduleForm,
   PickToggleActivityForm,
+  PickActivityDetailQuery,
+  PickActivityDetailVO,
   PickActivityQuery,
   PickActivityVO
 } from './pick/types';
@@ -86,5 +88,13 @@ export const listPickActivity = (query: PickActivityQuery): AxiosPromise<PickAct
     url: '/djs/plant/pick/activity/list',
     method: 'get',
     params: query
+  });
+};
+
+export const listPickActivityDetails = (params: PickActivityDetailQuery) => {
+  return request<unknown, { rows: PickActivityDetailVO[]; total: number }>({
+    url: '/djs/plant/pick/activity/detail/list',
+    method: 'get',
+    params
   });
 };

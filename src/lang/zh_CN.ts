@@ -2626,6 +2626,20 @@ export default {
   },
   pickActivity: {
     pageTitle: '采摘活动',
+    detail: {
+      open: '详情',
+      title: '采摘活动详情',
+      export: '导出明细',
+      scope: '明细和导出包含销售及毛菜入库记录。历史其他去向仍计入汇总重量。',
+      recordTime: '记录时间',
+      pickWeight: '记录重量',
+      pickDest: '采摘类型',
+      sale: '销售',
+      fresh: '毛菜入库',
+      plotCodes: '地块编号',
+      teamNames: '班组',
+      perfPercent: '绩效百分比'
+    },
     field: {
       activityDate: '活动日期',
       cropName: '作物名称'
@@ -2642,9 +2656,6 @@ export default {
       todayPickWeight: '今日采摘重量',
       saleWeight: '销售重量',
       vegFreshWeight: '毛菜处理间量',
-      platformWeight: '果蔬月台量',
-      lossWeight: '损耗量',
-      feedWeight: '饲料饲喂量',
       expectedYield: '预计总产量',
       cumulativePickWeight: '累计已采重量'
     }
