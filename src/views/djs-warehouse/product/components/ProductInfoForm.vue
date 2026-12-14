@@ -183,7 +183,7 @@
               <el-radio v-for="d in djs_yes_no" :key="d.value" :value="Number(d.value)">{{ d.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
-          <el-form-item v-if="form.productAttr === 1" :label="t('product.field.allowStoreOrder')" prop="allowStoreOrder">
+          <el-form-item v-if="form.productAttr === 1" :label="t('product.field.allowStoreOrder')" prop="allowStoreOrder" label-width="140px">
             <el-radio-group v-model="form.allowStoreOrder">
               <el-radio v-for="d in djs_yes_no" :key="d.value" :value="Number(d.value)">{{ d.label }}</el-radio>
             </el-radio-group>
