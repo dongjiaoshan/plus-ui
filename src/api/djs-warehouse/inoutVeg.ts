@@ -29,9 +29,7 @@ export interface VegPlotProduct {
   selectable?: boolean;
 }
 
-/** 采摘地块卡（与小程序毛菜处理作物详情同源）。 */
-export interface VegPlot {
-  plantingRecordId: string;
+interface VegPlotCard {
   plotId: string;
   plotCode?: string;
   expectYield?: string | number;
@@ -41,6 +39,22 @@ export interface VegPlot {
   weighStatus: 'pending' | 'done';
   processStatus: 'pending' | 'done';
   handleId?: string;
+}
+
+export type VegPlot = (VegPlotCard & { kind: 'ordinary'; plantingRecordId: string }) | (VegPlotCard & { kind: 'activity'; plantDetailId: string });
+
+export interface PickActivityCrop {
+  cropId: string;
+  cropName: string;
+  thumbUrl?: string;
+  saleWeight: string | number;
+}
+
+export interface PickActivitySale {
+  cropId: string;
+  weight: string;
+  grossWeight?: string;
+  tareWeight?: string;
 }
 
 export interface VegTeamOption {
@@ -64,6 +78,11 @@ export interface VegInSubmission {
   tareWeight?: string;
   teamIds: string[];
   perfPercent: number;
+}
+
+export interface VegInActivitySubmission extends Omit<VegInSubmission, 'plantingRecordId' | 'perfPercent'> {
+  plantDetailId: string;
+  perfPercent?: number;
 }
 
 export interface VegInFinish {
@@ -115,6 +134,11 @@ export interface VegOutFinish {
 }
 
 const base = '/djs/warehouse/inout/veg';
+export const getPickActivityCrops = (): AxiosPromise<PickActivityCrop[]> => request({ url: `${base}/pick-activity/crops` });
+export const submitPickActivitySale = (data: PickActivitySale): AxiosPromise<string> =>
+  request({ url: `${base}/pick-activity/sale`, method: 'post', data });
+export const submitVegInActivity = (data: VegInActivitySubmission): AxiosPromise<string> =>
+  request({ url: `${base}/in/activity-submit`, method: 'post', data });
 export const getVegCrops = (): AxiosPromise<VegCrop[]> => request({ url: `${base}/in/crops` });
 export const getVegPlots = (cropId: string): AxiosPromise<VegPlot[]> => request({ url: `${base}/in/plots`, params: { cropId } });
 export const getVegInOptions = (): AxiosPromise<VegInOptions> => request({ url: `${base}/in/options` });

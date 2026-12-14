@@ -4,6 +4,9 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 const api = vi.hoisted(() => ({
   getVegCrops: vi.fn(),
+  getPickActivityCrops: vi.fn(),
+  submitPickActivitySale: vi.fn(),
+  submitVegInActivity: vi.fn(),
   getVegPlots: vi.fn(),
   getVegInOptions: vi.fn(),
   submitVegIn: vi.fn(),
@@ -48,6 +51,7 @@ vi.mock('../../production/packEntry/components/WeightNumpad.vue', () => ({
 }));
 import VegInStation from './VegInStation.vue';
 import VegOutStation from './VegOutStation.vue';
+import PickActivityIn from '../pickActivityIn/index.vue';
 import { cardPageLayout, chunkPages, defaultProductId, isValidWeight, toCustomPercent } from './vegStation';
 
 const stubs = {
@@ -110,6 +114,85 @@ describe('vegStation helpers', () => {
   });
 });
 
+describe('采摘活动入库管理', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    tareApi.listTareOptions.mockResolvedValue({ data: [] });
+    api.getPickActivityCrops.mockResolvedValue({ data: [{ cropId, cropName: '黄瓜', saleWeight: '8.000' }] });
+    api.submitPickActivitySale.mockResolvedValue({ data: '80' });
+  });
+
+  it('defaults to cumulative tare and sends the weight shown in confirmation despite a new scale reading', async () => {
+    let confirm: (() => void) | undefined;
+    weighing.confirmWeighing.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          confirm = resolve;
+        })
+    );
+    const wrapper = mount(PickActivityIn, { global });
+    await flushPromises();
+    expect(wrapper.find('.crop-card').text()).toContain('todaySaleWeight8.000 kg');
+    expect(wrapper.findAll('[role=tab]')[0].attributes('aria-selected')).toBe('true');
+    expect(wrapper.find('.plot-card').exists()).toBe(false);
+    await wrapper.find('.test-weight').setValue('5');
+    const capture = wrapper.findAll('button').find((button) => button.text() === 'capture');
+    if (!capture) throw new Error('tare button missing');
+    await capture.trigger('click');
+    await wrapper.find('.test-weight').setValue('11.002');
+    await wrapper.find('.submit-button').trigger('click');
+    expect(weighing.confirmWeighing).toHaveBeenCalledWith(
+      expect.objectContaining({
+        direction: 'out',
+        destination: 'saleDestination',
+        gross: 11.002,
+        tare: 5,
+        net: 6.002
+      })
+    );
+    await wrapper.find('.test-weight').setValue('14');
+    expect(api.submitPickActivitySale).not.toHaveBeenCalled();
+    confirm?.();
+    await flushPromises();
+    expect(api.submitPickActivitySale).toHaveBeenCalledExactlyOnceWith({
+      cropId,
+      weight: '6.002',
+      grossWeight: '11.002',
+      tareWeight: '5.000'
+    });
+    expect(api.getPickActivityCrops).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('.test-weight').element).toHaveProperty('value', '');
+  });
+
+  it('cancels without a sale request and enforces the sale button permission', async () => {
+    weighing.confirmWeighing.mockRejectedValueOnce('cancel');
+    const wrapper = mount(PickActivityIn, { global });
+    await flushPromises();
+    await wrapper.find('.test-weight').setValue('2.125');
+    await wrapper.find('.submit-button').trigger('click');
+    await flushPromises();
+    expect(api.submitPickActivitySale).not.toHaveBeenCalled();
+    expect(wrapper.find('.test-weight').element).toHaveProperty('value', '2.125');
+
+    const readOnly = mount(PickActivityIn, {
+      global: {
+        ...global,
+        directives: {
+          ...global.directives,
+          hasPermi: {
+            mounted(el: HTMLElement, binding: { value: string[] }) {
+              expect(binding.value).toEqual(['djs:warehouse:inout:pickActivity:sale']);
+              el.remove();
+            }
+          }
+        }
+      }
+    });
+    await flushPromises();
+    expect(readOnly.element.querySelector('.submit-button')).toBeNull();
+  });
+});
+
 describe('row282 果蔬入库管理', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -124,6 +207,7 @@ describe('row282 果蔬入库管理', () => {
     api.getVegPlots.mockResolvedValue({
       data: [
         {
+          kind: 'ordinary',
           plantingRecordId: plotA,
           plotId: 'p1',
           plotCode: 'C-C1西-0-001',
@@ -136,7 +220,15 @@ describe('row282 果蔬入库管理', () => {
             { productId: product2, productName: '黄瓜苗', selectable: true }
           ]
         },
-        { plantingRecordId: plotDone, plotId: 'p2', plotCode: 'C-C1东-0-002', weighStatus: 'done', processStatus: 'pending', products: [] }
+        {
+          kind: 'ordinary',
+          plantingRecordId: plotDone,
+          plotId: 'p2',
+          plotCode: 'C-C1东-0-002',
+          weighStatus: 'done',
+          processStatus: 'pending',
+          products: []
+        }
       ]
     });
     api.getVegInOptions.mockResolvedValue({
@@ -219,6 +311,42 @@ describe('row282 果蔬入库管理', () => {
       })
     );
     expect(api.submitVegIn).toHaveBeenCalledWith(expect.objectContaining({ weight: '11.300', grossWeight: '12.500', tareWeight: '1.200' }));
+  });
+
+  it('sends an activity detail to the new endpoint and hides ordinary finish even when the IDs are equal', async () => {
+    const ordinary = { kind: 'ordinary', plantingRecordId: plotA, plotId: 'p1', plotCode: 'A1', weighStatus: 'pending' };
+    const activity = {
+      kind: 'activity',
+      plantDetailId: plotA,
+      plotId: 'p1',
+      plotCode: 'A1',
+      weighStatus: 'pending',
+      products: [{ productId: product1, productName: '黄瓜' }]
+    };
+    api.getVegPlots.mockResolvedValue({ data: [ordinary, activity] });
+    api.submitVegInActivity.mockResolvedValue({ data: '81' });
+    const wrapper = mount(VegInStation, { global });
+    await flushPromises();
+    await wrapper.findAll('.plot-card')[1].trigger('click');
+    expect(wrapper.findAll('.plot-card.active')).toHaveLength(1);
+    expect(wrapper.find('.plot-card.active').text()).toContain('activityPlot');
+    expect(wrapper.find('.finish-button').exists()).toBe(false);
+    await wrapper.find('.test-weight').setValue('6.002');
+    await buttonByText(wrapper, '.option', '一组').trigger('click');
+    await buttonByText(wrapper, '.submit-button', 'confirmIn').trigger('click');
+    await flushPromises();
+    expect(api.submitVegInActivity).toHaveBeenCalledWith({
+      plantDetailId: plotA,
+      productId: product1,
+      weight: '6.002',
+      grossWeight: '6.002',
+      tareWeight: '0.000',
+      teamIds: [team1],
+      perfPercent: 100
+    });
+    expect(api.submitVegIn).not.toHaveBeenCalled();
+    expect(api.finishVegIn).not.toHaveBeenCalled();
+    expect(wrapper.find('.plot-card.active').text()).toContain('activityPlot');
   });
 
   it('opens a custom percent input that only accepts 1-99', async () => {
