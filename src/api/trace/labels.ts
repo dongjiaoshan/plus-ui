@@ -21,6 +21,8 @@ const TRACE_CONTENT_KEYS: Record<string, string> = {
   ship: 'ship',
   arrival: 'arrival',
   sowing: 'sowing',
+  seed_sow: 'seedSow',
+  transplanting: 'transplanting',
   harvest: 'harvest',
   veg_handle: 'vegHandle',
   pack: 'pack'

@@ -5307,7 +5307,9 @@ export default {
       inStock: 'In Stock',
       ship: 'Shipment',
       arrival: 'Arrival',
-      sowing: 'Sowing',
+      sowing: 'Planting',
+      seedSow: 'Sowing',
+      transplanting: 'Transplanting',
       harvest: 'Harvest',
       vegHandle: 'Veg Handling',
       pack: 'Packing'
