@@ -100,7 +100,7 @@ const columns = computed<BizTableColumn[]>(() => [
     formatter: (row) => {
       const { marketingWeight, receiveWeight } = row as PigTraceVO;
       const dispatchWeight = Number(marketingWeight);
-      return receiveWeight == null || !dispatchWeight ? '—' : `${((Number(receiveWeight) / dispatchWeight) * 100).toFixed(2)}%`;
+      return receiveWeight == null || !dispatchWeight ? '-' : `${((Number(receiveWeight) / dispatchWeight) * 100).toFixed(2)}%`;
     }
   },
   {
