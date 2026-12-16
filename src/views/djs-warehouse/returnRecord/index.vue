@@ -15,6 +15,8 @@
       :show-batch-del="false"
       :show-row-edit="false"
       :show-row-del="false"
+      show-export
+      @export="exportRecords"
       @search="load"
       @page-change="changePage"
     />
@@ -30,6 +32,7 @@ import { listStore } from '@/api/djs-common/store';
 import type { StoreVO } from '@/api/djs-common/store/types';
 import {
   listReturnRecords,
+  returnRecordExportUrl,
   type ReturnProductCategory,
   type ReturnRecordQuery,
   type ReturnRecordVO,
@@ -48,6 +51,7 @@ type Filters = {
 };
 
 const { t } = useI18n();
+const { proxy } = getCurrentInstance() as ComponentInternalInstance;
 const dictionaries = useDict('djs_return_unit');
 const typeOptions: ReturnType[] = ['store', 'unit'];
 const categoryOptions: ReturnProductCategory[] = ['white_bar', 'vegetable', 'pork'];
@@ -155,23 +159,28 @@ const columns = computed<BizTableColumn[]>(() =>
   }))
 );
 
-async function load() {
-  const requestId = ++latestRequest;
+function buildQuery(): Omit<ReturnRecordQuery, 'pageNum' | 'pageSize'> {
   const { dateRange, returnType, storeId, returnOrgCode, productCategory } = appliedFilters.value;
   const [dateFrom, dateTo] = dateRange ?? lastThirtyBusinessDays();
-  const query: ReturnRecordQuery = {
+  return {
     dateFrom,
     dateTo,
     returnType: returnType || undefined,
     storeId: returnType === 'unit' ? undefined : storeId || undefined,
     returnOrgCode: returnType === 'store' ? undefined : returnOrgCode || undefined,
-    productCategory: productCategory || undefined,
-    pageNum: pageNum.value,
-    pageSize: pageSize.value
+    productCategory: productCategory || undefined
   };
+}
+
+function exportRecords() {
+  return proxy?.download(returnRecordExportUrl, buildQuery(), `${t('returnRecord.title')}_${Date.now()}.xlsx`);
+}
+
+async function load() {
+  const requestId = ++latestRequest;
   loading.value = true;
   try {
-    const result = await listReturnRecords(query);
+    const result = await listReturnRecords({ ...buildQuery(), pageNum: pageNum.value, pageSize: pageSize.value });
     if (requestId === latestRequest) {
       rows.value = result.rows;
       total.value = result.total;

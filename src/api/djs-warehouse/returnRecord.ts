@@ -31,5 +31,7 @@ export interface ReturnRecordVO {
   discardUnit?: string;
 }
 
+export const returnRecordExportUrl = 'djs/warehouse/returnRecord/export';
+
 export const listReturnRecords = (params: ReturnRecordQuery) =>
   request.get<unknown, ReportPage<ReturnRecordVO>>('/djs/warehouse/returnRecord/list', { params });

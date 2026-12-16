@@ -1,4 +1,5 @@
 export default {
+  title: 'Return records',
   returnDate: 'Return date',
   returnType: 'Return type',
   storeName: 'Returning store',

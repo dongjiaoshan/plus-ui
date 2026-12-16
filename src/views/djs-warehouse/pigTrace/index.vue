@@ -76,12 +76,32 @@ const columns = computed<BizTableColumn[]>(() => [
     minWidth: 130,
     formatter: (row) => formatQtyByUnit((row as PigTraceVO).marketingWeight, 'kg') || '—'
   },
+  { prop: 'saleAgeDays', label: t('pigTrace.saleAgeDays'), minWidth: 125, formatter: (row) => String((row as PigTraceVO).saleAgeDays ?? '—') },
+  {
+    prop: 'dailyGain',
+    label: t('pigTrace.dailyGain'),
+    minWidth: 140,
+    formatter: (row) => {
+      const { dailyGain } = row as PigTraceVO;
+      return dailyGain == null ? '—' : Number(dailyGain).toFixed(1);
+    }
+  },
   { prop: 'receiveDate', label: t('pigTrace.receiveDate'), minWidth: 120, formatter: (row) => (row as PigTraceVO).receiveDate ?? '—' },
   {
     prop: 'receiveWeight',
     label: t('pigTrace.receiveWeight'),
     minWidth: 130,
     formatter: (row) => formatQtyByUnit((row as PigTraceVO).receiveWeight, 'kg') || '—'
+  },
+  {
+    prop: 'carcassYield',
+    label: t('pigTrace.carcassYield'),
+    minWidth: 135,
+    formatter: (row) => {
+      const { marketingWeight, receiveWeight } = row as PigTraceVO;
+      const dispatchWeight = Number(marketingWeight);
+      return receiveWeight == null || !dispatchWeight ? '—' : `${((Number(receiveWeight) / dispatchWeight) * 100).toFixed(2)}%`;
+    }
   },
   {
     prop: 'processed',

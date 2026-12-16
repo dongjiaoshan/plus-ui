@@ -1,4 +1,5 @@
 export default {
+  title: '退回记录',
   returnDate: '退回日期',
   returnType: '退回类型',
   storeName: '退回门店',

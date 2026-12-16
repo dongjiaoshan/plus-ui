@@ -147,6 +147,7 @@ export interface ProductInfoQuery extends PageQuery {
   buyClass?: string;
   /** 是否支持外购（djs_yes_no：1=是 / 0=否） */
   isBuyOut?: number;
+  allowStoreOrder?: number;
   /** 生产车间单值筛选（djs_product_workshop）；落 FIND_IN_SET，命中「挂了该车间」的产品 */
   productWorkshop?: string;
   /** 生产车间集合（R70 多选）；非空落 OR 连接的多个 FIND_IN_SET（命中任一即入选） */
