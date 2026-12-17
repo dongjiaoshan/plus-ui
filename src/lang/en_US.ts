@@ -4981,6 +4981,8 @@ export default {
   plantFarmTrace: {
     title: 'Farm Traceability',
     detailTitle: 'Farm Traceability Detail',
+    listExport: 'List Export',
+    fullExport: 'Full Trace Export',
     empty: 'No farm traceability records'
   },
   // Plant - Team Performance (PLT-PERF-001)

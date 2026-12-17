@@ -10,7 +10,6 @@
       :page-num="pageNum"
       :page-size="pageSize"
       row-key="cycleId"
-      show-export
       :show-add="false"
       :show-batch-del="false"
       :show-row-edit="false"
@@ -18,9 +17,16 @@
       perm-prefix="djs:plant:farmTrace"
       @search="handleSearch"
       @reset="handleReset"
-      @export="handleExport"
       @page-change="handlePageChange"
     >
+      <template #toolbar-extra>
+        <el-button v-hasPermi="['djs:plant:farmTrace:export']" type="warning" plain icon="Download" @click="handleListExport">
+          {{ t('plantFarmTrace.listExport') }}
+        </el-button>
+        <el-button v-hasPermi="['djs:plant:farmTrace:export']" type="warning" plain icon="Download" @click="handleFullExport">
+          {{ t('plantFarmTrace.fullExport') }}
+        </el-button>
+      </template>
       <template #action="{ row }">
         <el-button v-hasPermi="['djs:plant:farmTrace:list']" link type="primary" @click="openDetail(row.cycleId)">
           {{ t('plantWork.action.detail') }}
@@ -67,7 +73,7 @@
 <script setup name="PlantFarmTraceIndex" lang="ts">
 import BizTable from '@/components/BizTable/index.vue';
 import type { BizTableColumn, SearchFieldSchema } from '@/components/BizTable/types';
-import { exportFarmTrace, exportFarmTraceDetail, getFarmTraceDetail, listFarmTrace } from '@/api/djs-plant/farm-trace';
+import { exportFarmTrace, exportFarmTraceDetail, exportFarmTraceFull, getFarmTraceDetail, listFarmTrace } from '@/api/djs-plant/farm-trace';
 import type { FarmTraceDetail, FarmTraceFilters, FarmTraceRow } from '@/api/djs-plant/farm-trace/types';
 import { listAllZone } from '@/api/djs-plant/zone';
 import { farmWorkTypeLabel } from '@/api/trace/labels';
@@ -174,8 +180,12 @@ function handlePageChange(page: number, size: number) {
   return fetchList();
 }
 
-function handleExport(search: FarmTraceSearch) {
-  return exportFarmTrace(buildFilters(search), `${t('plantFarmTrace.title')}_${Date.now()}.xlsx`);
+function handleListExport() {
+  return exportFarmTrace(buildFilters(searchModel), `农事追溯列表_${Date.now()}.xlsx`);
+}
+
+function handleFullExport() {
+  return exportFarmTraceFull(buildFilters(searchModel), `农事全追溯_${Date.now()}.xlsx`);
 }
 
 function handleExportDetail(id: string) {

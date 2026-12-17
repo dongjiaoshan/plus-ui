@@ -4965,6 +4965,8 @@ export default {
   plantFarmTrace: {
     title: '农事追溯',
     detailTitle: '农事追溯详情',
+    listExport: '列表导出',
+    fullExport: '全追溯导出',
     empty: '暂无农事追溯记录'
   },
   // 种植 - 班组绩效（PLT-PERF-001）
