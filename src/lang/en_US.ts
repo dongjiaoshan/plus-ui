@@ -2704,7 +2704,8 @@ export default {
     },
     option: {
       statSourceVeg: 'Veg Handling Room',
-      statSourceActivity: 'Picking Activity'
+      statSourceActivitySale: 'Picking Activity - Sale',
+      statSourceActivityInbound: 'Picking Activity - Inbound'
     },
     unit: { kg: 'kg' }
   },

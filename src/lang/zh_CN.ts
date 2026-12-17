@@ -2691,7 +2691,8 @@ export default {
     },
     option: {
       statSourceVeg: '毛菜处理间',
-      statSourceActivity: '采摘活动'
+      statSourceActivitySale: '采摘活动-销售',
+      statSourceActivityInbound: '采摘活动-采摘入库'
     },
     unit: { kg: '公斤' }
   },
