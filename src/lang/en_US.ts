@@ -5328,7 +5328,7 @@ export default {
       waterFertilize: 'Fertigation',
       irrigation: 'Irrigation',
       weed: 'Weeding',
-      pestControl: 'Pest Control',
+      pestControl: 'Biological Control',
       pruning: 'Pruning',
       rotation: 'Rotation',
       disaster: 'Disaster Loss',

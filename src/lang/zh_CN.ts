@@ -5311,7 +5311,7 @@ export default {
       waterFertilize: '水肥',
       irrigation: '浇灌',
       weed: '除草',
-      pestControl: '病虫害防治',
+      pestControl: '生物防治',
       pruning: '整枝绑蔓',
       rotation: '退茬',
       disaster: '灾害损失',

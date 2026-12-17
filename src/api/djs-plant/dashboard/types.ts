@@ -67,7 +67,7 @@ export interface PlantDashboardSummaryVO {
   todayHarvestPlotCount: number;
   /** 今日工作 - 空地管理（今日农事 翻耕/整地/施肥 地块数） */
   todayIdleMgmtPlotCount: number;
-  /** 今日工作 - 种植管理（今日农事 移栽/水肥/浇灌/除草/整枝绑蔓/病虫防治/退茬 地块数） */
+  /** 今日工作 - 种植管理（今日农事 移栽/水肥/浇灌/除草/整枝绑蔓/生物防治/退茬 地块数） */
   todayPlantMgmtPlotCount: number;
   /** 今日工作 - 灾害损失（今日农事 disaster 地块数） */
   todayDisasterPlotCount: number;
