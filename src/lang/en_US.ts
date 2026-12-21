@@ -2672,7 +2672,7 @@ export default {
       plotCount: 'Plots',
       todayPickWeight: 'Today Picked (kg)',
       saleWeight: 'Sale (kg)',
-      vegFreshWeight: 'Veg Fresh Room (kg)',
+      vegFreshWeight: 'Fresh Vegetable Intake (kg)',
       expectedYield: 'Expected Yield (kg)',
       cumulativePickWeight: 'Cumulative Picked (kg)'
     }

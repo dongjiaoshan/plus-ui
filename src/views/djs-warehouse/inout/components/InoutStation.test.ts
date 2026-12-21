@@ -594,6 +594,35 @@ describe('rows267-270 retest', () => {
     expect(wrapper.find('.store-demand-card').exists()).toBe(false);
     wrapper.unmount();
   });
+  it('displays each raw material’s today demand in kg, fulfilled or unknown, independent of the selected product', async () => {
+    api.getCutBars.mockResolvedValue({ data: [{ barInfoId: pigId, cutRecordId: '9260929000000099' }] });
+    api.getCutProducts.mockResolvedValue({
+      data: [
+        { productId, productName: '通排', todayRemainingDemandWeight: '2.375' },
+        { productId: '9260929000000022', productName: '板油', todayRemainingDemandWeight: 0 },
+        { productId: '9260929000000023', productName: '里脊肉', todayRemainingDemandWeight: null },
+        { productId: '9260929000000024', productName: '筒骨', todayRemainingDemandWeight: -1 }
+      ]
+    });
+    api.getCutStoreDemands.mockResolvedValue({ data: [] });
+    const wrapper = render('cut');
+    await flushPromises();
+    expect(wrapper.findAll('.product-demand').map((label) => label.text())).toEqual([
+      'storeDemand：2.375 kg',
+      'demandSatisfied',
+      'demandUnknown',
+      'demandSatisfied'
+    ]);
+    await wrapper.findAll('.product-card')[1].trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('.product-demand').map((label) => label.text())).toEqual([
+      'storeDemand：2.375 kg',
+      'demandSatisfied',
+      'demandUnknown',
+      'demandSatisfied'
+    ]);
+    wrapper.unmount();
+  });
 });
 
 describe('completion confirmation', () => {

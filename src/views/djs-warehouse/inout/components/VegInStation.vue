@@ -44,14 +44,15 @@
           :key="plotKey(plot)"
           type="button"
           class="info-card plot-card"
-          :class="{ active: plotKey(plot) === selectedPlotKey, done: plot.weighStatus === 'done' }"
+          :class="{ active: plotKey(plot) === selectedPlotKey, done: plot.weighStatus === 'done', 'activity-plot': plot.kind === 'activity' }"
           :aria-pressed="plotKey(plot) === selectedPlotKey"
           :disabled="busy || plot.weighStatus === 'done'"
           @click="selectPlot(plot)"
         >
           <strong class="card-title plot-code"
             ><el-icon><Location /></el-icon>{{ plot.plotCode || '—' }}
-            <el-tag v-if="plot.kind === 'activity'" size="small" class="activity-tag">{{ tr('activityPlot') }}</el-tag>
+            <el-tag v-if="plot.kind === 'activity'" type="danger" size="small" class="activity-tag">{{ tr('activityPlot') }}</el-tag>
+            <el-tag v-if="plot.kind === 'activity' && plot.harvestCompleted" size="small" type="success">{{ tr('activityHarvestCompleted') }}</el-tag>
             <el-tag v-if="plot.weighStatus === 'done'" size="small" type="info" class="done-tag">{{ tr('weighDone') }}</el-tag></strong
           >
           <span class="card-kv">
@@ -79,7 +80,6 @@
           <span v-if="selectedPlot" class="plot-chip">{{ selectedPlot.plotCode }}</span>
         </div>
         <el-button
-          v-if="selectedPlot?.kind !== 'activity'"
           v-hasPermi="['djs:warehouse:inout:finish']"
           type="primary"
           class="finish-button"
@@ -89,7 +89,7 @@
           >{{ tr('vegFinishIn') }}</el-button
         >
       </div>
-      <fieldset class="entry-fields" :disabled="busy || !selectedPlot">
+      <fieldset class="entry-fields" :disabled="busy || !selectedPlot || activityHarvestCompleted">
         <div class="weight-label">
           <label>{{ tr('inWeight') }}</label>
           <ScaleFillBar v-model="weight" :in-gram="false" />
@@ -235,6 +235,7 @@ onBeforeUnmount(() => {
 
 const selectedCrop = computed(() => crops.value.find((c) => c.cropId === selectedCropId.value));
 const selectedPlot = computed(() => plots.value.find((p) => plotKey(p) === selectedPlotKey.value));
+const activityHarvestCompleted = computed(() => selectedPlot.value?.kind === 'activity' && selectedPlot.value.harvestCompleted === true);
 const products = computed(() => selectableProducts(selectedPlot.value?.products));
 const selectedProduct = computed(() => products.value.find((p) => p.productId === productId.value));
 const customPercent = computed(() => toCustomPercent(customText.value));
@@ -243,6 +244,7 @@ const canSubmit = computed(
   () =>
     !!selectedPlot.value &&
     selectedPlot.value.weighStatus !== 'done' &&
+    !activityHarvestCompleted.value &&
     isValidWeight(netWeight.value) &&
     teamIds.value.length > 0 &&
     effectivePercent.value !== null &&
@@ -367,7 +369,7 @@ async function submit() {
 
 async function finish() {
   const plot = selectedPlot.value;
-  if (busy.value || !plot || plot.kind !== 'ordinary' || plot.weighStatus === 'done') return;
+  if (busy.value || !plot || plot.weighStatus === 'done') return;
   if (weight.value !== undefined && weight.value > 0) {
     ElMessage.warning(tr('vegFinishHasWeight'));
     return;
@@ -378,7 +380,7 @@ async function finish() {
       type: 'warning',
       confirmButtonText: tr('confirmFinish')
     });
-    await finishVegIn({ plantingRecordId: plot.plantingRecordId });
+    await finishVegIn(plot.kind === 'activity' ? { plantDetailId: plot.plantDetailId } : { plantingRecordId: plot.plantingRecordId });
     ElMessage.success(tr('vegFinished'));
     await refresh(selectedCropId.value, '');
   } catch (error) {

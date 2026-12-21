@@ -313,7 +313,7 @@ describe('row282 果蔬入库管理', () => {
     expect(api.submitVegIn).toHaveBeenCalledWith(expect.objectContaining({ weight: '11.300', grossWeight: '12.500', tareWeight: '1.200' }));
   });
 
-  it('sends an activity detail to the new endpoint and hides ordinary finish even when the IDs are equal', async () => {
+  it('sends an activity detail to the new endpoint and keeps a separate finish action when IDs are equal', async () => {
     const ordinary = { kind: 'ordinary', plantingRecordId: plotA, plotId: 'p1', plotCode: 'A1', weighStatus: 'pending' };
     const activity = {
       kind: 'activity',
@@ -330,7 +330,9 @@ describe('row282 果蔬入库管理', () => {
     await wrapper.findAll('.plot-card')[1].trigger('click');
     expect(wrapper.findAll('.plot-card.active')).toHaveLength(1);
     expect(wrapper.find('.plot-card.active').text()).toContain('activityPlot');
-    expect(wrapper.find('.finish-button').exists()).toBe(false);
+    expect(wrapper.find('.finish-button').exists()).toBe(true);
+    expect(wrapper.findAll('.plot-card')[0].classes('activity-plot')).toBe(false);
+    expect(wrapper.findAll('.plot-card')[1].classes('activity-plot')).toBe(true);
     await wrapper.find('.test-weight').setValue('6.002');
     await buttonByText(wrapper, '.option', '一组').trigger('click');
     await buttonByText(wrapper, '.submit-button', 'confirmIn').trigger('click');
@@ -347,6 +349,31 @@ describe('row282 果蔬入库管理', () => {
     expect(api.submitVegIn).not.toHaveBeenCalled();
     expect(api.finishVegIn).not.toHaveBeenCalled();
     expect(wrapper.find('.plot-card.active').text()).toContain('activityPlot');
+  });
+
+  it('keeps completed activity plots selectable only for processing closure and sends the activity detail ID', async () => {
+    const activity = {
+      kind: 'activity',
+      plantDetailId: plotA,
+      plotId: 'p1',
+      plotCode: 'A1',
+      weighStatus: 'pending',
+      harvestCompleted: true,
+      products: [{ productId: product1, productName: '黄瓜' }]
+    };
+    api.getVegPlots.mockResolvedValue({ data: [activity] });
+    const wrapper = mount(VegInStation, { global });
+    await flushPromises();
+    await wrapper.find('.plot-card').trigger('click');
+    expect(wrapper.find('.plot-card').classes()).toContain('activity-plot');
+    expect(wrapper.find('.plot-card').text()).toContain('activityHarvestCompleted');
+    expect(wrapper.find('fieldset').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.finish-button').attributes('disabled')).toBeUndefined();
+    await wrapper.find('.finish-button').trigger('click');
+    await flushPromises();
+    expect(api.finishVegIn).toHaveBeenCalledWith({ plantDetailId: plotA });
+    expect(api.submitVegInActivity).not.toHaveBeenCalled();
   });
 
   it('opens a custom percent input that only accepts 1-99', async () => {

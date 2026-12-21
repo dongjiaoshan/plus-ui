@@ -42,6 +42,7 @@ export interface InoutProduct {
   maxCount?: number;
   recordedCount?: number;
   recordedWeight?: string | number;
+  todayRemainingDemandWeight?: string | number | null;
   isWhiteBar?: boolean;
   canRecord?: boolean;
 }

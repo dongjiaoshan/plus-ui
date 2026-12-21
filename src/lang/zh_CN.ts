@@ -2659,7 +2659,7 @@ export default {
       plotCount: '活动地块数',
       todayPickWeight: '今日采摘重量',
       saleWeight: '销售重量',
-      vegFreshWeight: '毛菜处理间量',
+      vegFreshWeight: '毛菜间入库量',
       expectedYield: '预计总产量',
       cumulativePickWeight: '累计已采重量'
     }

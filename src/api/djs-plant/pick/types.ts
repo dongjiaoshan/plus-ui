@@ -121,7 +121,7 @@ export interface PickActivityVO {
   todayPickWeight?: number;
   /** 销售重量（pick_dest=sale / 历史 NULL，kg） */
   saleWeight?: number;
-  /** 毛菜处理间量（pick_dest=veg_fresh，kg） */
+  /** 毛菜间入库量（pick_dest=veg_fresh，kg） */
   vegFreshWeight?: number;
   /** 预计总产量（SUM expected_yield，kg） */
   expectedYield?: number;

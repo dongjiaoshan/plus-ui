@@ -41,7 +41,9 @@ interface VegPlotCard {
   handleId?: string;
 }
 
-export type VegPlot = (VegPlotCard & { kind: 'ordinary'; plantingRecordId: string }) | (VegPlotCard & { kind: 'activity'; plantDetailId: string });
+export type VegPlot =
+  | (VegPlotCard & { kind: 'ordinary'; plantingRecordId: string })
+  | (VegPlotCard & { kind: 'activity'; plantDetailId: string; harvestCompleted?: boolean });
 
 export interface PickActivityCrop {
   cropId: string;
@@ -85,9 +87,7 @@ export interface VegInActivitySubmission extends Omit<VegInSubmission, 'planting
   perfPercent?: number;
 }
 
-export interface VegInFinish {
-  plantingRecordId: string;
-}
+export type VegInFinish = { plantingRecordId: string } | { plantDetailId: string };
 
 /** 果蔬出库产品卡：跨库位合计。 */
 export interface VegOutProduct {
