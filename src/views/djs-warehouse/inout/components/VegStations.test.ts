@@ -367,6 +367,7 @@ describe('row282 果蔬入库管理', () => {
     await wrapper.find('.plot-card').trigger('click');
     expect(wrapper.find('.plot-card').classes()).toContain('activity-plot');
     expect(wrapper.find('.plot-card').text()).toContain('activityHarvestCompleted');
+    expect(wrapper.find('.plot-card').text()).not.toContain('activityPlot');
     expect(wrapper.find('fieldset').attributes('disabled')).toBeDefined();
     expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
     expect(wrapper.find('.finish-button').attributes('disabled')).toBeUndefined();
@@ -374,6 +375,19 @@ describe('row282 果蔬入库管理', () => {
     await flushPromises();
     expect(api.finishVegIn).toHaveBeenCalledWith({ plantDetailId: plotA });
     expect(api.submitVegInActivity).not.toHaveBeenCalled();
+  });
+
+  it('shows the harvest-completed marker on ordinary plots while weighing stays available', async () => {
+    api.getVegPlots.mockResolvedValue({
+      data: [{ kind: 'ordinary', plantingRecordId: plotA, plotId: 'p1', plotCode: 'A1', weighStatus: 'pending', harvestCompleted: true }]
+    });
+    const wrapper = mount(VegInStation, { global });
+    await flushPromises();
+    await wrapper.find('.plot-card').trigger('click');
+    expect(wrapper.find('.plot-card').text()).toContain('activityHarvestCompleted');
+    expect(wrapper.find('.plot-card').classes()).not.toContain('activity-plot');
+    expect(wrapper.find('fieldset').attributes('disabled')).toBeUndefined();
+    expect(wrapper.find('.finish-button').attributes('disabled')).toBeUndefined();
   });
 
   it('opens a custom percent input that only accepts 1-99', async () => {

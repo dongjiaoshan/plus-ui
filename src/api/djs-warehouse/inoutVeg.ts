@@ -39,11 +39,10 @@ interface VegPlotCard {
   weighStatus: 'pending' | 'done';
   processStatus: 'pending' | 'done';
   handleId?: string;
+  harvestCompleted?: boolean;
 }
 
-export type VegPlot =
-  | (VegPlotCard & { kind: 'ordinary'; plantingRecordId: string })
-  | (VegPlotCard & { kind: 'activity'; plantDetailId: string; harvestCompleted?: boolean });
+export type VegPlot = (VegPlotCard & { kind: 'ordinary'; plantingRecordId: string }) | (VegPlotCard & { kind: 'activity'; plantDetailId: string });
 
 export interface PickActivityCrop {
   cropId: string;

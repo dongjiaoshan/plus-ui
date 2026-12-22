@@ -51,8 +51,10 @@
         >
           <strong class="card-title plot-code"
             ><el-icon><Location /></el-icon>{{ plot.plotCode || '—' }}
-            <el-tag v-if="plot.kind === 'activity'" type="danger" size="small" class="activity-tag">{{ tr('activityPlot') }}</el-tag>
-            <el-tag v-if="plot.kind === 'activity' && plot.harvestCompleted" size="small" type="success">{{ tr('activityHarvestCompleted') }}</el-tag>
+            <el-tag v-if="plot.harvestCompleted" size="small" type="success" class="harvest-completed-tag">{{
+              tr('activityHarvestCompleted')
+            }}</el-tag>
+            <el-tag v-else-if="plot.kind === 'activity'" type="danger" size="small" class="activity-tag">{{ tr('activityPlot') }}</el-tag>
             <el-tag v-if="plot.weighStatus === 'done'" size="small" type="info" class="done-tag">{{ tr('weighDone') }}</el-tag></strong
           >
           <span class="card-kv">

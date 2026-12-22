@@ -59,8 +59,11 @@
           <span v-if="isBurn" class="product-count">
             {{ !product.isWhiteBar && isFull(product) ? tr('processed') : `${product.recordedCount || 0}/${product.maxCount || 1}` }}
           </span>
-          <span v-else class="product-demand">
-            {{ demandText(product.todayRemainingDemandWeight) }}
+          <span v-else-if="product.hasTodayDemand" class="product-demand">
+            <template v-if="Number(product.todayRemainingDemandWeight) > 0">
+              {{ tr('storeDemand') }}：<span class="product-demand-weight">{{ kg(product.todayRemainingDemandWeight ?? undefined) }}</span>
+            </template>
+            <template v-else>{{ product.todayRemainingDemandWeight == null ? tr('demandUnknown') : tr('demandSatisfied') }}</template>
           </span>
         </button>
         <el-empty v-if="selectedSource && !products.length && !productsLoading" :description="tr('noProducts')" :image-size="64" />
@@ -280,10 +283,6 @@ const destinationOptions = computed(() => {
 });
 function kg(value: string | number | undefined) {
   return value == null ? '—' : `${Number(value).toFixed(3)} kg`;
-}
-function demandText(value: InoutProduct['todayRemainingDemandWeight']) {
-  if (value == null) return tr('demandUnknown');
-  return Number(value) > 0 ? `${tr('storeDemand')}：${kg(value)}` : tr('demandSatisfied');
 }
 function isFull(product: InoutProduct) {
   if (!isBurn.value) return false;
@@ -756,6 +755,10 @@ onMounted(() => refresh());
   color: var(--el-text-color-secondary);
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+.product-demand-weight {
+  color: var(--el-color-danger);
+  font-weight: 700;
 }
 .processed {
   opacity: 0.6;
