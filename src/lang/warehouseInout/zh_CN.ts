@@ -41,6 +41,7 @@ export default {
   demandQuantity: '需求量',
   minimumWeight: '最低出库重量',
   noStoreDemand: '当天暂无可外售的门店需求',
+  otherMaterialDemand: '原料卡含需备料或加工的门店需求，此处仅列可直接外售的需求。',
   underDemand: '不可出库，重量小于需求重量。',
   overMeasure: '已超过需求量的3%，是否继续出库？',
   fresh: '猪肉鲜品库',

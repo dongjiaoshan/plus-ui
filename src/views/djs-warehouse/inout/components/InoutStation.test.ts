@@ -556,7 +556,7 @@ describe('rows267-270 retest', () => {
     api.getCutBars.mockResolvedValue({ data: [{ barInfoId: pigId, cutRecordId: '9260929000000099', productName: '右半扇' }] });
     api.getCutProducts.mockResolvedValue({
       data: [
-        { productId, productName: '通排' },
+        { productId, productName: '通排', hasTodayDemand: true, todayRemainingDemandWeight: 3, hasNonDirectTodayDemand: true },
         { productId: '9260929000000022', productName: '板油' }
       ]
     });
@@ -583,6 +583,9 @@ describe('rows267-270 retest', () => {
     await flushPromises();
     expect(api.getCutStoreDemands).toHaveBeenCalledWith(productId);
     expect(wrapper.find('.destination-options button.active').text()).toBe('storeDemand');
+    expect(wrapper.find('.product-demand-weight').text()).toBe('3.000 kg');
+    expect(wrapper.findAll('.store-demand-card')).toHaveLength(1);
+    expect(wrapper.find('.store-demand-hint').text()).toBe('otherMaterialDemand');
     expect(wrapper.find('.source-card').text()).toContain('右半扇');
     await wrapper.find('.store-demand-card').trigger('click');
     await wrapper.find('.test-weight').setValue('1.999');
@@ -598,7 +601,7 @@ describe('rows267-270 retest', () => {
     api.getCutBars.mockResolvedValue({ data: [{ barInfoId: pigId, cutRecordId: '9260929000000099' }] });
     api.getCutProducts.mockResolvedValue({
       data: [
-        { productId, productName: '通排', hasTodayDemand: true, todayRemainingDemandWeight: '2.375' },
+        { productId, productName: '通排', hasTodayDemand: true, todayRemainingDemandWeight: '2.375', hasNonDirectTodayDemand: true },
         { productId: '9260929000000022', productName: '板油', hasTodayDemand: true, todayRemainingDemandWeight: 0 },
         { productId: '9260929000000023', productName: '里脊肉', hasTodayDemand: true, todayRemainingDemandWeight: null },
         { productId: '9260929000000024', productName: '筒骨', hasTodayDemand: false, todayRemainingDemandWeight: 0 }
@@ -610,6 +613,12 @@ describe('rows267-270 retest', () => {
     expect(wrapper.findAll('.product-demand').map((label) => label.text())).toEqual(['storeDemand：2.375 kg', 'demandSatisfied', 'demandUnknown']);
     expect(wrapper.find('.product-demand-weight').text()).toBe('2.375 kg');
     expect(wrapper.findAll('.product-card')[3].find('.product-demand').exists()).toBe(false);
+    expect(wrapper.find('.destination-options button.active').text()).toBe('warehouseOut');
+    await wrapper.findAll('.destination-options button')[1].trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.store-demand-card').exists()).toBe(false);
+    expect(wrapper.find('.store-demand-hint').text()).toBe('otherMaterialDemand');
+    expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
     await wrapper.findAll('.product-card')[1].trigger('click');
     await flushPromises();
     expect(wrapper.findAll('.product-demand').map((label) => label.text())).toEqual(['storeDemand：2.375 kg', 'demandSatisfied', 'demandUnknown']);

@@ -140,6 +140,9 @@
               <span v-if="Number(demand.minimumWeight) > 0">{{ tr('minimumWeight') }}：{{ kg(demand.minimumWeight) }}</span>
             </button>
             <p v-if="!storesLoading && !cutDemands.length">{{ tr('noStoreDemand') }}</p>
+            <p v-if="!storesLoading && selectedProduct.hasNonDirectTodayDemand" class="store-demand-hint">
+              {{ tr('otherMaterialDemand') }}
+            </p>
           </div>
           <template v-if="destination === 'outbound'">
             <label>{{ tr('outDestination') }}</label>
@@ -578,6 +581,11 @@ onMounted(() => refresh());
   margin-top: 12px;
   max-height: 232px;
   overflow-y: auto;
+}
+.store-demand-hint {
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
 }
 .store-demand-card {
   display: grid;
