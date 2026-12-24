@@ -24,20 +24,57 @@
       <template #cell-todayPickWeight="{ row }">{{ fmtKg(row.todayPickWeight) }}</template>
       <template #cell-saleWeight="{ row }">{{ fmtKg(row.saleWeight) }}</template>
       <template #cell-vegFreshWeight="{ row }">{{ fmtKg(row.vegFreshWeight) }}</template>
-      <template #cell-platformWeight="{ row }">{{ fmtKg(row.platformWeight) }}</template>
-      <template #cell-lossWeight="{ row }">{{ fmtKg(row.lossWeight) }}</template>
-      <template #cell-feedWeight="{ row }">{{ fmtKg(row.feedWeight) }}</template>
       <template #cell-expectedYield="{ row }">{{ fmtKg(row.expectedYield) }}</template>
       <template #cell-cumulativePickWeight="{ row }">{{ fmtKg(row.cumulativePickWeight) }}</template>
+      <template #action="{ row }">
+        <el-button link type="primary" @click="openDetail(row as PickActivityVO)">{{ t('pickActivity.detail.open') }}</el-button>
+      </template>
     </BizTable>
+
+    <el-drawer v-model="detailOpen" direction="rtl" :title="t('pickActivity.detail.title')" size="min(900px, 100vw)" @close="clearDetail">
+      <div v-if="selected" class="mb-3 flex items-center justify-between gap-3">
+        <span>{{ selected.cropName }} · {{ selected.activityDate }}</span>
+        <el-button @click="exportDetails">{{ t('pickActivity.detail.export') }}</el-button>
+      </div>
+      <p class="mb-3 text-sm text-gray-500">{{ t('pickActivity.detail.scope') }}</p>
+      <el-table v-loading="detailLoading" :data="details" row-key="id">
+        <el-table-column prop="recordTime" :label="t('pickActivity.detail.recordTime')" min-width="165">
+          <template #default="{ row }">{{ row.recordTime || '—' }}</template>
+        </el-table-column>
+        <el-table-column :label="t('pickActivity.detail.pickWeight')" min-width="110" align="right">
+          <template #default="{ row }">{{ fmtKg(row.pickWeight) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('pickActivity.detail.pickDest')" min-width="100">
+          <template #default="{ row }">{{ t(row.pickDest === 'sale' ? 'pickActivity.detail.sale' : 'pickActivity.detail.fresh') }}</template>
+        </el-table-column>
+        <el-table-column :label="t('pickActivity.detail.plotCodes')" min-width="155" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.plotCodes || '—' }}</template>
+        </el-table-column>
+        <el-table-column :label="t('pickActivity.detail.teamNames')" min-width="100" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.teamNames || '—' }}</template>
+        </el-table-column>
+        <el-table-column :label="t('pickActivity.detail.perfPercent')" min-width="105" align="right">
+          <template #default="{ row }">{{ row.perfPercent == null ? '—' : `${row.perfPercent}%` }}</template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-if="detailTotal > detailPageSize"
+        class="mt-3 justify-end"
+        v-model:current-page="detailPage"
+        :page-size="detailPageSize"
+        :total="detailTotal"
+        layout="total, prev, pager, next"
+        @current-change="loadDetails"
+      />
+    </el-drawer>
   </div>
 </template>
 
 <script setup name="PickActivityIndex" lang="ts">
 import BizTable from '@/components/BizTable/index.vue';
 import type { BizTableColumn, BizTableExpose, SearchFieldSchema } from '@/components/BizTable/types';
-import { listPickActivity } from '@/api/djs-plant/pick';
-import type { PickActivityQuery, PickActivityVO } from '@/api/djs-plant/pick/types';
+import { listPickActivity, listPickActivityDetails } from '@/api/djs-plant/pick';
+import type { PickActivityDetailVO, PickActivityQuery, PickActivityVO } from '@/api/djs-plant/pick/types';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -51,7 +88,7 @@ const loading = ref(false);
 const pageNum = ref(1);
 const pageSize = ref(10);
 
-const searchModel = reactive<Record<string, any>>({
+const searchModel = reactive<{ activityDateRange?: [string, string]; cropName?: string }>({
   activityDateRange: undefined,
   cropName: undefined
 });
@@ -68,15 +105,12 @@ const columns = computed<BizTableColumn[]>(() => [
   { prop: 'todayPickWeight', label: t('pickActivity.column.todayPickWeight'), minWidth: 150, align: 'right' },
   { prop: 'saleWeight', label: t('pickActivity.column.saleWeight'), minWidth: 130, align: 'right' },
   { prop: 'vegFreshWeight', label: t('pickActivity.column.vegFreshWeight'), minWidth: 150, align: 'right' },
-  { prop: 'platformWeight', label: t('pickActivity.column.platformWeight'), minWidth: 140, align: 'right' },
-  { prop: 'lossWeight', label: t('pickActivity.column.lossWeight'), minWidth: 120, align: 'right' },
-  { prop: 'feedWeight', label: t('pickActivity.column.feedWeight'), minWidth: 140, align: 'right' },
   { prop: 'expectedYield', label: t('pickActivity.column.expectedYield'), minWidth: 150, align: 'right' },
   { prop: 'cumulativePickWeight', label: t('pickActivity.column.cumulativePickWeight'), minWidth: 150, align: 'right' }
 ]);
 
 /** kg 格式化（null/undefined → '-'，否则保留 3 位 + 单位）。 */
-function fmtKg(v: number | null | undefined): string {
+function fmtKg(v: number | string | null | undefined): string {
   return v != null ? `${Number(v).toFixed(3)} kg` : '-';
 }
 
@@ -108,16 +142,15 @@ async function loadList() {
   }
 }
 
-function handleSearch(payload?: Record<string, any>) {
+function handleSearch(payload?: Record<string, unknown>) {
   Object.assign(searchModel, payload ?? {});
   pageNum.value = 1;
   loadList();
 }
 
 function handleReset() {
-  Object.keys(searchModel).forEach((k) => {
-    searchModel[k] = undefined;
-  });
+  searchModel.activityDateRange = undefined;
+  searchModel.cropName = undefined;
   pageNum.value = 1;
   loadList();
 }
@@ -135,6 +168,54 @@ function handleExport() {
     { cropName: searchModel.cropName || undefined, beginDate: begin, endDate: end },
     `${t('pickActivity.pageTitle')}_${new Date().getTime()}.xlsx`
   );
+}
+
+const detailOpen = ref(false);
+const selected = ref<PickActivityVO>();
+const details = ref<PickActivityDetailVO[]>([]);
+const detailLoading = ref(false);
+const detailTotal = ref(0);
+const detailPage = ref(1);
+const detailPageSize = 10;
+let detailRequest = 0;
+
+function clearDetail() {
+  detailRequest++;
+  details.value = [];
+  detailTotal.value = 0;
+  selected.value = undefined;
+  detailLoading.value = false;
+}
+
+function openDetail(row: PickActivityVO) {
+  clearDetail();
+  selected.value = row;
+  detailPage.value = 1;
+  detailOpen.value = true;
+  return loadDetails();
+}
+
+async function loadDetails() {
+  if (!selected.value) return;
+  const { cropId, activityDate } = selected.value;
+  const requestId = ++detailRequest;
+  details.value = [];
+  detailLoading.value = true;
+  try {
+    const result = await listPickActivityDetails({ cropId, activityDate, pageNum: detailPage.value, pageSize: detailPageSize });
+    if (requestId === detailRequest) {
+      details.value = result.rows;
+      detailTotal.value = result.total;
+    }
+  } finally {
+    if (requestId === detailRequest) detailLoading.value = false;
+  }
+}
+
+function exportDetails() {
+  if (!selected.value) return;
+  const { cropId, activityDate } = selected.value;
+  proxy?.download('djs/plant/pick/activity/detail/export', { cropId, activityDate }, `${t('pickActivity.detail.title')}_${activityDate}.xlsx`);
 }
 
 onMounted(() => {

@@ -45,9 +45,10 @@ export interface ProductInfoVO extends BaseEntity {
   /** 供应商名称（row81：商品配置列表「供应商」列；后端按 supplierId 关联 t_md_supplier 回填） */
   supplierName?: string;
   isBuyOut: number;
+  allowStoreOrder?: number;
   /** 是否原材料外售（djs_yes_no：1=是 / 0=否，流程性问题 row11） */
   isMaterialSold?: number;
-  /** 外购追溯码配置：追溯关联的果蔬原材料产品 ID（仅详情接口回填） */
+  /** 外购追溯码配置：追溯关联的果蔬或干货原材料产品 ID（仅详情接口回填） */
   outsourceTraceMaterialIds?: Array<number | string>;
   /** 外购追溯码配置：原材料名称，顺序同 outsourceTraceMaterialIds（仅详情接口回填） */
   outsourceTraceMaterialNames?: string[];
@@ -125,9 +126,10 @@ export interface ProductInfoForm {
   isDelivery: number;
   supplierId?: number | string;
   isBuyOut: number;
+  allowStoreOrder?: number;
   /** 是否原材料外售（djs_yes_no：1=是 / 0=否，流程性问题 row11） */
   isMaterialSold?: number;
-  /** 外购追溯码配置（自产 + 支持外购 + 果蔬产品时可配；空数组 = 清空） */
+  /** 外购追溯码配置（自产 + 支持外购 + 类别为果蔬或干货时可配；空数组 = 清空） */
   outsourceTraceMaterialIds?: Array<number | string>;
   remark?: string;
 }
@@ -141,9 +143,11 @@ export interface ProductInfoQuery extends PageQuery {
   belongType?: string;
   /** 归属类型集合（其他产品打包入口 {egg, dry_good, other}）；非空叠加 belong_type IN (...) */
   belongTypes?: string[];
+  forStoreOrder?: boolean;
   buyClass?: string;
   /** 是否支持外购（djs_yes_no：1=是 / 0=否） */
   isBuyOut?: number;
+  allowStoreOrder?: number;
   /** 生产车间单值筛选（djs_product_workshop）；落 FIND_IN_SET，命中「挂了该车间」的产品 */
   productWorkshop?: string;
   /** 生产车间集合（R70 多选）；非空落 OR 连接的多个 FIND_IN_SET（命中任一即入选） */

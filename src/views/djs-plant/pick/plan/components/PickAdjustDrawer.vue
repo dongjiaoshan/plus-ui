@@ -173,9 +173,9 @@ function canSetSchedule(row: AdjustRow): boolean {
   return row.harvestStatus !== HARVEST_STATUS_COMPLETED;
 }
 
-/** 「设为/取消采摘活动」门控：仅 待开始(pending)/延期(delayed) 可改；开采后游客采摘与否已成既成事实。 */
+/** 「设为/取消采摘活动」门控：采摘中普通地块可单向设为活动，已完成不可切换。 */
 function canToggleActivity(row: AdjustRow): boolean {
-  return row.harvestStatus !== HARVEST_STATUS_PICKING && row.harvestStatus !== HARVEST_STATUS_COMPLETED;
+  return row.harvestStatus !== HARVEST_STATUS_COMPLETED && (row.harvestStatus !== HARVEST_STATUS_PICKING || row.isPick !== 1);
 }
 
 const visible = ref(false);

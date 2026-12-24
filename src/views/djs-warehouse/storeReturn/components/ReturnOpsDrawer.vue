@@ -2,7 +2,7 @@
   <el-drawer v-model="visible" :title="drawerTitle" direction="rtl" size="1200px" append-to-body destroy-on-close>
     <div v-loading="loading" class="ops-drawer">
       <div class="ops-head">
-        <span>{{ row?.storeName || row?.returnUnit || '—' }} / {{ row?.returnDate || '—' }}</span>
+        <span>{{ row?.storeName || row?.returnUnitName || '—' }} / {{ row?.returnDate || '—' }}</span>
         <el-button
           v-if="mode === 'handle'"
           v-hasPermi="['djs:warehouse:storeReturn:confirm']"

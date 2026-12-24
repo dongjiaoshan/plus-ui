@@ -48,10 +48,10 @@ export interface ReturnStoreDailyVO {
   returnDate: string;
   /** 退回类型 djs_store_return_type：store=门店退回 / unit=单位退回（STR-RETURN-OPS-001） */
   returnType?: string;
-  /** 退回单位名（仅 returnType=unit） */
+  /** 退回单位字典值 */
   returnUnit?: string;
+  returnUnitName?: string;
   storeId?: string;
-  /** 「退回门店」展示值：门店退回 → 门店名；单位退回 → 退回单位名（后端已统一回填） */
   storeName?: string;
   /** 退回状态 djs_store_return_status：pending=待处理 / received=已处理（组内还有 pending 就是 pending） */
   returnStatus?: string;

@@ -2,8 +2,12 @@ import warehouseInout from './warehouseInout/en_US';
 import tareSpec from './tareSpec/en_US';
 import cutOutDaily from './cutOutDaily/en_US';
 import demandPrint from './demandPrint/en_US';
+import pigTrace from './pigTrace/en_US';
+import returnRecord from './returnRecord/en_US';
 
 export default {
+  pigTrace,
+  returnRecord,
   warehouseInout,
   tareSpec,
   cutOutDaily,
@@ -1465,6 +1469,7 @@ export default {
       isDelivery: 'Is delivery',
       isBuyOut: 'Buy-out',
       isBuyOutSupport: 'Support Purchase',
+      allowStoreOrder: 'Allow Store Orders',
       outsourceTrace: 'Purchase Trace Setup',
       isMaterialSold: 'Raw Material Resale',
       storeLocation: 'Store Location',
@@ -1488,7 +1493,7 @@ export default {
       productAlias: 'Optional, product alias',
       productMaterial: 'Related raw material product ID',
       productMaterialSelect: 'Select the related raw material product',
-      outsourceTrace: 'Select vegetable raw materials (multiple)',
+      outsourceTrace: 'Select vegetable or dry goods raw materials (multiple)',
       buyClass: 'Choose category (add via dict manager if empty)',
       supplierId: 'Choose supplier',
       storeLocation: 'Select storage location'
@@ -2185,6 +2190,7 @@ export default {
       cropFamily: 'Crop Family',
       cropGenus: 'Crop Genus',
       relatedProduct: 'Related Product',
+      needsTransplant: 'Needs Transplant?',
       plantingSeason: 'Planting Season',
       sowingPeriod: 'Sowing Period',
       maxCycle: 'Max Cycle (days)',
@@ -2637,6 +2643,20 @@ export default {
   },
   pickActivity: {
     pageTitle: 'Pick Activity',
+    detail: {
+      open: 'Details',
+      title: 'Pick Activity Details',
+      export: 'Export Details',
+      scope: 'Details and exports include sales and fresh vegetable receipts. Other historical destinations are included in the total.',
+      recordTime: 'Recorded At',
+      pickWeight: 'Recorded Weight',
+      pickDest: 'Pick Type',
+      sale: 'Sale',
+      fresh: 'Fresh Vegetable Receipt',
+      plotCodes: 'Plot Codes',
+      teamNames: 'Teams',
+      perfPercent: 'Performance Percentage'
+    },
     field: {
       activityDate: 'Activity Date',
       cropName: 'Crop'
@@ -2652,10 +2672,7 @@ export default {
       plotCount: 'Plots',
       todayPickWeight: 'Today Picked (kg)',
       saleWeight: 'Sale (kg)',
-      vegFreshWeight: 'Veg Fresh Room (kg)',
-      platformWeight: 'Platform (kg)',
-      lossWeight: 'Loss (kg)',
-      feedWeight: 'Feed (kg)',
+      vegFreshWeight: 'Fresh Vegetable Intake (kg)',
       expectedYield: 'Expected Yield (kg)',
       cumulativePickWeight: 'Cumulative Picked (kg)'
     }
@@ -2687,7 +2704,8 @@ export default {
     },
     option: {
       statSourceVeg: 'Veg Handling Room',
-      statSourceActivity: 'Picking Activity'
+      statSourceActivitySale: 'Picking Activity - Sale',
+      statSourceActivityInbound: 'Picking Activity - Inbound'
     },
     unit: { kg: 'kg' }
   },
@@ -4928,6 +4946,7 @@ export default {
       cropName: 'Crop',
       teamName: 'Work Team',
       remark: 'Remark',
+      createByName: 'Registered By',
       createTime: 'Created At',
       disasterType: 'Disaster Type',
       lossRate: 'Loss Rate',
@@ -4958,6 +4977,13 @@ export default {
       noProof: 'No proof photo',
       notFound: 'Record not found'
     }
+  },
+  plantFarmTrace: {
+    title: 'Farm Traceability',
+    detailTitle: 'Farm Traceability Detail',
+    listExport: 'List Export',
+    fullExport: 'Full Trace Export',
+    empty: 'No farm traceability records'
   },
   // Plant - Team Performance (PLT-PERF-001)
   plantPerformance: {
@@ -5284,7 +5310,9 @@ export default {
       inStock: 'In Stock',
       ship: 'Shipment',
       arrival: 'Arrival',
-      sowing: 'Sowing',
+      sowing: 'Planting',
+      seedSow: 'Sowing',
+      transplanting: 'Transplanting',
       harvest: 'Harvest',
       vegHandle: 'Veg Handling',
       pack: 'Packing'
@@ -5302,11 +5330,17 @@ export default {
       waterFertilize: 'Fertigation',
       irrigation: 'Irrigation',
       weed: 'Weeding',
-      pestControl: 'Pest Control',
+      pestControl: 'Biological Control',
       pruning: 'Pruning',
       rotation: 'Rotation',
       disaster: 'Disaster Loss',
-      harvestActivity: 'Harvest'
+      harvestActivity: 'Harvest',
+      sowing: 'Sowing',
+      planting: 'Planting / Transplanting',
+      transplanting: 'Transplanting',
+      harvest: 'Harvest',
+      harvestStart: 'Harvest Start',
+      harvestEnd: 'Harvest Complete'
     },
     pigSex: {
       female: 'Female',

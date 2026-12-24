@@ -41,16 +41,20 @@
       <div v-loading="plotsLoading" class="plot-grid">
         <button
           v-for="plot in plots"
-          :key="plot.plantingRecordId"
+          :key="plotKey(plot)"
           type="button"
           class="info-card plot-card"
-          :class="{ active: plot.plantingRecordId === selectedPlotId, done: plot.weighStatus === 'done' }"
-          :aria-pressed="plot.plantingRecordId === selectedPlotId"
+          :class="{ active: plotKey(plot) === selectedPlotKey, done: plot.weighStatus === 'done', 'activity-plot': plot.kind === 'activity' }"
+          :aria-pressed="plotKey(plot) === selectedPlotKey"
           :disabled="busy || plot.weighStatus === 'done'"
           @click="selectPlot(plot)"
         >
           <strong class="card-title plot-code"
             ><el-icon><Location /></el-icon>{{ plot.plotCode || '—' }}
+            <el-tag v-if="plot.harvestCompleted" size="small" type="success" class="harvest-completed-tag">{{
+              tr('activityHarvestCompleted')
+            }}</el-tag>
+            <el-tag v-else-if="plot.kind === 'activity'" type="danger" size="small" class="activity-tag">{{ tr('activityPlot') }}</el-tag>
             <el-tag v-if="plot.weighStatus === 'done'" size="small" type="info" class="done-tag">{{ tr('weighDone') }}</el-tag></strong
           >
           <span class="card-kv">
@@ -87,7 +91,7 @@
           >{{ tr('vegFinishIn') }}</el-button
         >
       </div>
-      <fieldset class="entry-fields" :disabled="busy || !selectedPlot">
+      <fieldset class="entry-fields" :disabled="busy || !selectedPlot || activityHarvestCompleted">
         <div class="weight-label">
           <label>{{ tr('inWeight') }}</label>
           <ScaleFillBar v-model="weight" :in-gram="false" />
@@ -113,7 +117,9 @@
               {{ product.productName }}
             </button>
             <span v-if="!selectedPlot" class="hint">{{ tr('selectPlotFirst') }}</span>
-            <span v-else-if="!products.length" class="hint">{{ tr('noConfiguredProduct') }}</span>
+            <span v-else-if="!products.length" class="hint">
+              {{ tr(selectedPlot.kind === 'activity' ? 'activityNeedsProduct' : 'noConfiguredProduct') }}
+            </span>
           </div>
           <label class="field-label">{{ tr('pickTeam') }}<span class="required-mark">*</span></label>
           <div class="option-row">
@@ -175,10 +181,6 @@
 </template>
 
 <script setup lang="ts">
-/**
- * 果蔬入库管理（V6 row282）：作物 / 地块 / 产品与小程序毛菜处理同源，确认入库 = 小程序采摘录入，
- * 处理完成 = 小程序「地块是否称重完成」（0 kg 收口），记账全部在后端毛菜处理入口。
- */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -189,6 +191,7 @@ import {
   getVegInOptions,
   getVegPlots,
   submitVegIn,
+  submitVegInActivity,
   type VegCrop,
   type VegPlot,
   type VegTeamOption
@@ -209,7 +212,7 @@ const crops = ref<VegCrop[]>([]);
 const plots = ref<VegPlot[]>([]);
 const teams = ref<VegTeamOption[]>([]);
 const selectedCropId = ref('');
-const selectedPlotId = ref('');
+const selectedPlotKey = ref('');
 const productId = ref('');
 const weight = ref<number>();
 // 去皮（V7-R4）：weight 是称重，提交用实重
@@ -233,7 +236,8 @@ onBeforeUnmount(() => {
 });
 
 const selectedCrop = computed(() => crops.value.find((c) => c.cropId === selectedCropId.value));
-const selectedPlot = computed(() => plots.value.find((p) => p.plantingRecordId === selectedPlotId.value));
+const selectedPlot = computed(() => plots.value.find((p) => plotKey(p) === selectedPlotKey.value));
+const activityHarvestCompleted = computed(() => selectedPlot.value?.kind === 'activity' && selectedPlot.value.harvestCompleted === true);
 const products = computed(() => selectableProducts(selectedPlot.value?.products));
 const selectedProduct = computed(() => products.value.find((p) => p.productId === productId.value));
 const customPercent = computed(() => toCustomPercent(customText.value));
@@ -242,10 +246,11 @@ const canSubmit = computed(
   () =>
     !!selectedPlot.value &&
     selectedPlot.value.weighStatus !== 'done' &&
+    !activityHarvestCompleted.value &&
     isValidWeight(netWeight.value) &&
     teamIds.value.length > 0 &&
     effectivePercent.value !== null &&
-    (!products.value.length || !!selectedProduct.value)
+    (!!selectedProduct.value || (selectedPlot.value.kind === 'ordinary' && !products.value.length))
 );
 
 function choosePreset(value: number) {
@@ -258,9 +263,13 @@ function toggleTeam(teamId: string) {
   teamIds.value = teamIds.value.includes(teamId) ? teamIds.value.filter((id) => id !== teamId) : [...teamIds.value, teamId];
 }
 
+function plotKey(plot: VegPlot) {
+  return plot.kind === 'activity' ? `activity:${plot.plantDetailId}` : `ordinary:${plot.plantingRecordId}`;
+}
+
 function selectPlot(plot: VegPlot) {
   if (plot.weighStatus === 'done') return;
-  selectedPlotId.value = plot.plantingRecordId;
+  selectedPlotKey.value = plotKey(plot);
   productId.value = defaultProductId(plot.products);
   weight.value = undefined;
 }
@@ -268,7 +277,7 @@ function selectPlot(plot: VegPlot) {
 async function selectCrop(cropId: string, keepPlot = '') {
   const generation = ++cropGeneration;
   selectedCropId.value = cropId;
-  selectedPlotId.value = '';
+  selectedPlotKey.value = '';
   productId.value = '';
   weight.value = undefined;
   plots.value = [];
@@ -281,7 +290,7 @@ async function selectCrop(cropId: string, keepPlot = '') {
     const result = await getVegPlots(cropId);
     if (generation !== cropGeneration) return;
     plots.value = result.data.filter((plot) => plot.weighStatus !== 'done');
-    const previous = plots.value.find((p) => p.plantingRecordId === keepPlot && p.weighStatus !== 'done');
+    const previous = plots.value.find((p) => plotKey(p) === keepPlot && p.weighStatus !== 'done');
     if (previous) selectPlot(previous);
   } catch (error) {
     if (generation === cropGeneration) loadError.value = error instanceof Error ? error.message : tr('loadFailed');
@@ -290,7 +299,7 @@ async function selectCrop(cropId: string, keepPlot = '') {
   }
 }
 
-async function refresh(keepCrop = selectedCropId.value, keepPlot = selectedPlotId.value) {
+async function refresh(keepCrop = selectedCropId.value, keepPlot = selectedPlotKey.value) {
   const generation = ++refreshGeneration;
   loading.value = true;
   loadError.value = '';
@@ -318,6 +327,13 @@ async function submit() {
   const percent = effectivePercent.value;
   const net = netWeight.value;
   if (busy.value || !canSubmit.value || !plot || percent === null || weight.value === undefined || net === undefined) return;
+  const submission = {
+    ...(productId.value ? { productId: productId.value } : {}),
+    weight: net.toFixed(3),
+    ...tare.weighPayload(),
+    teamIds: [...teamIds.value],
+    perfPercent: percent
+  };
   submitting.value = true;
   try {
     await confirmWeighing({
@@ -338,19 +354,16 @@ async function submit() {
         { label: tr('perfPercent'), value: `${percent}%` }
       ]
     });
-    await submitVegIn({
-      plantingRecordId: plot.plantingRecordId,
-      ...(productId.value ? { productId: productId.value } : {}),
-      weight: net.toFixed(3),
-      ...tare.weighPayload(),
-      teamIds: [...teamIds.value],
-      perfPercent: percent
-    });
+    if (plot.kind === 'activity') {
+      await submitVegInActivity({ plantDetailId: plot.plantDetailId, ...submission });
+    } else {
+      await submitVegIn({ plantingRecordId: plot.plantingRecordId, ...submission });
+    }
     ElMessage.success(tr('vegInSaved'));
     weight.value = undefined;
-    await refresh(selectedCropId.value, plot.plantingRecordId);
-  } catch {
-    // 取消确认，或 request.ts 已提示服务端原因；保留输入以便修正后重试。
+    await refresh(selectedCropId.value, plotKey(plot));
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') loadError.value = error instanceof Error ? error.message : tr('submitFailed');
   } finally {
     submitting.value = false;
   }
@@ -369,11 +382,11 @@ async function finish() {
       type: 'warning',
       confirmButtonText: tr('confirmFinish')
     });
-    await finishVegIn({ plantingRecordId: plot.plantingRecordId });
+    await finishVegIn(plot.kind === 'activity' ? { plantDetailId: plot.plantDetailId } : { plantingRecordId: plot.plantingRecordId });
     ElMessage.success(tr('vegFinished'));
     await refresh(selectedCropId.value, '');
-  } catch {
-    // 取消或后端拒绝（如种植采收未完成）时保持当前选择。
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') loadError.value = error instanceof Error ? error.message : tr('submitFailed');
   } finally {
     finishing.value = false;
   }

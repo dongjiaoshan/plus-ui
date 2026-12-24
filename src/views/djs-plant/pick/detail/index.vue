@@ -46,10 +46,11 @@ const pageSize = ref(10);
 /** 采摘班组筛选下拉数据。 */
 const teamOptions = ref<Array<{ label: string; value: string | number }>>([]);
 
-/** 统计来源筛选下拉：1=毛菜处理间 2=采摘活动（row44）。 */
+/** 统计来源筛选下拉：1=毛菜处理间 2=采摘活动-销售 3=采摘活动-采摘入库。 */
 const statSourceOptions = computed<Array<{ label: string; value: string }>>(() => [
   { label: t('pickDetail.option.statSourceVeg'), value: '1' },
-  { label: t('pickDetail.option.statSourceActivity'), value: '2' }
+  { label: t('pickDetail.option.statSourceActivitySale'), value: '2' },
+  { label: t('pickDetail.option.statSourceActivityInbound'), value: '3' }
 ]);
 
 /** 统计来源 code → 中文文案。 */
@@ -115,7 +116,7 @@ const columns = computed<BizTableColumn[]>(() => [
   {
     prop: 'statSource',
     label: t('pickDetail.column.statSource'),
-    minWidth: 120,
+    minWidth: 150,
     align: 'center',
     formatter: (r: BizRow) => statSourceLabel(r.statSource)
   },

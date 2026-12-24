@@ -11,6 +11,9 @@
             <dict-tag :options="djs_crop_family" :value="data.cropFamily" />
           </el-descriptions-item>
           <el-descriptions-item :label="t('plantCrop.field.cropGenus')">{{ data.cropGenus || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('plantCrop.field.needsTransplant')">
+            {{ data.needsTransplant === 1 ? t('plantCrop.option.yes') : t('plantCrop.option.no') }}
+          </el-descriptions-item>
           <el-descriptions-item :label="t('plantCrop.field.plantingSeason')">
             <dict-tag :options="djs_planting_season" :value="data.plantingSeason" />
           </el-descriptions-item>
@@ -34,9 +37,30 @@
           <el-table-column prop="plantDate" :label="t('plantCrop.planting.plantDate')" min-width="120" align="center" header-align="center">
             <template #default="{ row }">{{ proxy?.parseTime?.(row.plantDate, '{y}-{m}-{d}') || '-' }}</template>
           </el-table-column>
-          <el-table-column prop="plotCode" :label="t('plantCrop.planting.plotCode')" min-width="100" show-overflow-tooltip align="center" header-align="center" />
-          <el-table-column prop="plotName" :label="t('plantCrop.planting.plotName')" min-width="110" show-overflow-tooltip align="center" header-align="center" />
-          <el-table-column prop="plantTeamName" :label="t('plantCrop.planting.plantTeamName')" min-width="100" show-overflow-tooltip align="center" header-align="center" />
+          <el-table-column
+            prop="plotCode"
+            :label="t('plantCrop.planting.plotCode')"
+            min-width="100"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
+          <el-table-column
+            prop="plotName"
+            :label="t('plantCrop.planting.plotName')"
+            min-width="110"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
+          <el-table-column
+            prop="plantTeamName"
+            :label="t('plantCrop.planting.plantTeamName')"
+            min-width="100"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
           <el-table-column prop="predictedPer" :label="t('plantCrop.planting.predictedPer')" min-width="120" align="center" header-align="center">
             <template #default="{ row }">{{ row.predictedPer != null ? `${Number(row.predictedPer).toFixed(3)} kg/亩` : '-' }}</template>
           </el-table-column>
@@ -52,7 +76,14 @@
           <el-table-column prop="pickEndDate" :label="t('plantCrop.planting.pickEndDate')" min-width="120" align="center" header-align="center">
             <template #default="{ row }">{{ proxy?.parseTime?.(row.pickEndDate, '{y}-{m}-{d}') || '-' }}</template>
           </el-table-column>
-          <el-table-column prop="pickTeamName" :label="t('plantCrop.planting.pickTeamName')" min-width="100" show-overflow-tooltip align="center" header-align="center" />
+          <el-table-column
+            prop="pickTeamName"
+            :label="t('plantCrop.planting.pickTeamName')"
+            min-width="100"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
           <template #empty>
             <el-empty :description="t('plantCrop.planting.empty')" :image-size="60" />
           </template>
@@ -70,9 +101,30 @@
               <dict-tag :options="djs_farm_work_type" :value="row.farmType" />
             </template>
           </el-table-column>
-          <el-table-column prop="plotName" :label="t('plantCrop.farmwork.plotName')" min-width="110" show-overflow-tooltip align="center" header-align="center" />
-          <el-table-column prop="teamName" :label="t('plantCrop.farmwork.teamName')" min-width="110" show-overflow-tooltip align="center" header-align="center" />
-          <el-table-column prop="remark" :label="t('plantCrop.farmwork.remark')" min-width="160" show-overflow-tooltip align="center" header-align="center" />
+          <el-table-column
+            prop="plotName"
+            :label="t('plantCrop.farmwork.plotName')"
+            min-width="110"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
+          <el-table-column
+            prop="teamName"
+            :label="t('plantCrop.farmwork.teamName')"
+            min-width="110"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
+          <el-table-column
+            prop="remark"
+            :label="t('plantCrop.farmwork.remark')"
+            min-width="160"
+            show-overflow-tooltip
+            align="center"
+            header-align="center"
+          />
           <template #empty>
             <el-empty :description="t('plantCrop.farmwork.empty')" :image-size="60" />
           </template>

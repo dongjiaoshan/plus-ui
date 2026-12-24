@@ -42,6 +42,14 @@
                 <el-input v-model="form.cropGenus" :placeholder="t('plantCrop.placeholder.cropGenus')" maxlength="32" />
               </el-form-item>
             </el-col>
+            <el-col :span="12">
+              <el-form-item :label="t('plantCrop.field.needsTransplant')" prop="needsTransplant">
+                <el-radio-group v-model="form.needsTransplant">
+                  <el-radio :value="1">{{ t('plantCrop.option.yes') }}</el-radio>
+                  <el-radio :value="0">{{ t('plantCrop.option.no') }}</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
           </el-row>
         </el-tab-pane>
 
@@ -207,6 +215,7 @@ const defaultForm = (): CropInfoForm => ({
   varietyOrigin: undefined,
   cropFamily: undefined,
   cropGenus: undefined,
+  needsTransplant: 0,
   plantingSeason: undefined,
   sowingPeriod: undefined,
   maxCycle: undefined,
@@ -289,7 +298,12 @@ const loadProductRows = async () => {
 
 const openProductRow = (row?: CropProductVO) => {
   productForm.value = row
-    ? { id: row.id, cropId: String(form.value.id), productId: String(row.productId), perfPrice: row.perfPrice == null ? undefined : Number(row.perfPrice) }
+    ? {
+        id: row.id,
+        cropId: String(form.value.id),
+        productId: String(row.productId),
+        perfPrice: row.perfPrice == null ? undefined : Number(row.perfPrice)
+      }
     : { cropId: String(form.value.id) };
   productDialogVisible.value = true;
 };
@@ -339,6 +353,7 @@ const openEdit = async (id: number | string) => {
   form.value = {
     ...defaultForm(),
     ...data,
+    needsTransplant: data.needsTransplant ?? 0,
     predictedPer: data.predictedPer != null ? Number(data.predictedPer) : undefined
   };
   activeTab.value = 'basic';

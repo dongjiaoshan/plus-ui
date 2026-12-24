@@ -95,7 +95,7 @@ export interface FarmRecordVO {
   plotType?: number;
   cropId?: string;
   cropName?: string;
-  /** 农事类型（字典 djs_farm_work_type 12 类） */
+  /** 农事类型（字典 djs_farm_work_type） */
   farmType?: string;
   /** 农事日期 yyyy-MM-dd */
   farmDate?: string;
@@ -122,6 +122,7 @@ export interface FarmRecordVO {
   remark?: string;
   createTime?: string;
   createBy?: string;
+  createByName?: string;
 }
 
 /**

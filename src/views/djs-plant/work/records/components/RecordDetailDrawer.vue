@@ -30,7 +30,8 @@
           {{ Number(detail.lossYield).toFixed(3) }} kg
         </el-descriptions-item>
 
-        <el-descriptions-item :label="t('plantWork.detail.remark')">{{ detail.remark || '-' }}</el-descriptions-item>
+        <el-descriptions-item v-if="detail.remark" :label="t('plantWork.detail.remark')">{{ detail.remark }}</el-descriptions-item>
+        <el-descriptions-item v-if="detail.createByName" :label="t('plantWork.column.createByName')">{{ detail.createByName }}</el-descriptions-item>
         <el-descriptions-item :label="t('plantWork.column.createTime')">
           {{ detail.createTime ? proxy?.parseTime?.(detail.createTime) : '-' }}
         </el-descriptions-item>

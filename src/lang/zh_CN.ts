@@ -2,8 +2,12 @@ import warehouseInout from './warehouseInout/zh_CN';
 import tareSpec from './tareSpec/zh_CN';
 import cutOutDaily from './cutOutDaily/zh_CN';
 import demandPrint from './demandPrint/zh_CN';
+import pigTrace from './pigTrace/zh_CN';
+import returnRecord from './returnRecord/zh_CN';
 
 export default {
+  pigTrace,
+  returnRecord,
   warehouseInout,
   tareSpec,
   cutOutDaily,
@@ -1465,6 +1469,7 @@ export default {
       isDelivery: '是否发货产品',
       isBuyOut: '是否买断',
       isBuyOutSupport: '是否支持外购',
+      allowStoreOrder: '是否允许门店下单',
       outsourceTrace: '外购追溯码配置',
       isMaterialSold: '是否原材料外售',
       storeLocation: '存储仓库',
@@ -1488,7 +1493,7 @@ export default {
       productAlias: '选填，产品别名',
       productMaterial: '关联原材料产品 ID',
       productMaterialSelect: '请选择关联的原材料产品',
-      outsourceTrace: '请选择果蔬原材料产品（可多选）',
+      outsourceTrace: '请选择果蔬或干货原材料产品（可多选）',
       buyClass: '请选择商品类别（如字典空请到字典管理添加）',
       supplierId: '请选择供应商',
       storeLocation: '请选择存储库位'
@@ -2172,6 +2177,7 @@ export default {
       cropFamily: '作物科属',
       cropGenus: '作物属',
       relatedProduct: '关联产品',
+      needsTransplant: '是否需要移栽',
       plantingSeason: '种植季节',
       sowingPeriod: '适宜播种期',
       maxCycle: '生长最大周期(天)',
@@ -2624,6 +2630,20 @@ export default {
   },
   pickActivity: {
     pageTitle: '采摘活动',
+    detail: {
+      open: '详情',
+      title: '采摘活动详情',
+      export: '导出明细',
+      scope: '明细和导出包含销售及毛菜入库记录。历史其他去向仍计入汇总重量。',
+      recordTime: '记录时间',
+      pickWeight: '记录重量',
+      pickDest: '采摘类型',
+      sale: '销售',
+      fresh: '毛菜入库',
+      plotCodes: '地块编号',
+      teamNames: '班组',
+      perfPercent: '绩效百分比'
+    },
     field: {
       activityDate: '活动日期',
       cropName: '作物名称'
@@ -2639,10 +2659,7 @@ export default {
       plotCount: '活动地块数',
       todayPickWeight: '今日采摘重量',
       saleWeight: '销售重量',
-      vegFreshWeight: '毛菜处理间量',
-      platformWeight: '果蔬月台量',
-      lossWeight: '损耗量',
-      feedWeight: '饲料饲喂量',
+      vegFreshWeight: '毛菜间入库量',
       expectedYield: '预计总产量',
       cumulativePickWeight: '累计已采重量'
     }
@@ -2674,7 +2691,8 @@ export default {
     },
     option: {
       statSourceVeg: '毛菜处理间',
-      statSourceActivity: '采摘活动'
+      statSourceActivitySale: '采摘活动-销售',
+      statSourceActivityInbound: '采摘活动-采摘入库'
     },
     unit: { kg: '公斤' }
   },
@@ -4912,6 +4930,7 @@ export default {
       cropName: '作物',
       teamName: '处理班组',
       remark: '备注',
+      createByName: '登记人',
       createTime: '登记时间',
       disasterType: '灾害类型',
       lossRate: '损失率',
@@ -4942,6 +4961,13 @@ export default {
       noProof: '无凭证图',
       notFound: '记录不存在'
     }
+  },
+  plantFarmTrace: {
+    title: '农事追溯',
+    detailTitle: '农事追溯详情',
+    listExport: '列表导出',
+    fullExport: '全追溯导出',
+    empty: '暂无农事追溯记录'
   },
   // 种植 - 班组绩效（PLT-PERF-001）
   plantPerformance: {
@@ -5267,7 +5293,9 @@ export default {
       inStock: '入库',
       ship: '发货',
       arrival: '到店',
-      sowing: '播种',
+      sowing: '种植',
+      seedSow: '播种',
+      transplanting: '移栽',
       harvest: '采摘',
       vegHandle: '毛菜处理',
       pack: '打包'
@@ -5285,11 +5313,17 @@ export default {
       waterFertilize: '水肥',
       irrigation: '浇灌',
       weed: '除草',
-      pestControl: '病虫防治',
+      pestControl: '生物防治',
       pruning: '整枝绑蔓',
       rotation: '退茬',
       disaster: '灾害损失',
-      harvestActivity: '采摘活动'
+      harvestActivity: '采摘活动',
+      sowing: '播种',
+      planting: '种植/移栽',
+      transplanting: '移栽',
+      harvest: '采收',
+      harvestStart: '采摘开始',
+      harvestEnd: '采摘完成'
     },
     pigSex: {
       female: '母',

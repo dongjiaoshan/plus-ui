@@ -33,14 +33,13 @@
       @page-change="handlePageChange"
     >
       <template #cell-productThumb="{ row }">
-        <ImagePreview
-          v-if="resolveThumbUrl(row)"
-          :width="40"
-          :height="40"
-          :src="resolveThumbUrl(row)!"
-          :preview-src-list="[resolveThumbUrl(row)!]"
-        />
+        <ImagePreview v-if="resolveThumbUrl(row)" :width="40" :height="40" :src="resolveThumbUrl(row)!" :preview-src-list="[resolveThumbUrl(row)!]" />
         <img v-else :src="productPlaceholder" class="w-40px h-40px rounded object-cover" alt="暂无图片" />
+      </template>
+
+      <template #cell-allowStoreOrder="{ row }">
+        <DictTag v-if="Number(row.productAttr) === 1" :options="orderDictionaries.djs_yes_no" :value="row.allowStoreOrder ?? 0" />
+        <span v-else>-</span>
       </template>
 
       <template #action="{ row }">
@@ -72,12 +71,15 @@
 <script setup name="ProductMaster" lang="ts">
 import BizTable from '@/components/BizTable/index.vue';
 import ImagePreview from '@/components/ImagePreview/index.vue';
+import DictTag from '@/components/DictTag/index.vue';
 import type { BizRow, BizTableColumn, BizTableExpose, SearchFieldSchema } from '@/components/BizTable/types';
 import ProductInfoForm from './components/ProductInfoForm.vue';
 import ProductView from './components/ProductView.vue';
 import { changeProductStatus, delProduct, listProduct } from '@/api/djs-warehouse/product';
 import { listByIds as listOssByIds } from '@/api/system/oss';
 import { listLocation } from '@/api/djs-warehouse/location';
+import type { LocationInfoVO } from '@/api/djs-warehouse/location/types';
+import { useDict } from '@/utils/dict';
 import type { ProductInfoQuery, ProductInfoVO } from '@/api/djs-warehouse/product/types';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -102,6 +104,7 @@ const addLockType: number | undefined = presetType;
  * 产品配置入口（productType=1）仍用「产品X」。
  */
 const isGoods = presetType === 2;
+const orderDictionaries = isGoods ? { djs_yes_no: [] } : useDict('djs_yes_no');
 
 const tableRef = ref<BizTableExpose>();
 const formRef = ref<{
@@ -121,19 +124,21 @@ const pageSize = ref(10);
 /** ossId(string) → url */
 const thumbUrlMap = ref<Record<string, string>>({});
 
-const searchModel = reactive<Record<string, any>>({
-  productId: undefined,
-  productName: undefined,
-  productType: [],
-  belongType: [],
-  productAttr: undefined,
-  isBuyOut: undefined,
-  productWorkshop: [],
-  storeLocationId: [],
-  productStatus: undefined,
-  updateBy: undefined,
-  updateTime: undefined
+const defaultSearchModel = () => ({
+  productId: undefined as string | undefined,
+  productName: undefined as string | undefined,
+  productType: [] as Array<string | number>,
+  belongType: [] as string[],
+  productAttr: undefined as string | number | undefined,
+  isBuyOut: undefined as string | number | undefined,
+  allowStoreOrder: undefined as string | number | undefined,
+  productWorkshop: [] as string[],
+  storeLocationId: [] as Array<string | number>,
+  productStatus: undefined as string | number | undefined,
+  updateBy: undefined as string | undefined,
+  updateTime: undefined as string[] | undefined
 });
+const searchModel = reactive(defaultSearchModel());
 
 const searchSchema = computed<SearchFieldSchema[]>(() => {
   const schema: SearchFieldSchema[] = [
@@ -157,6 +162,7 @@ const searchSchema = computed<SearchFieldSchema[]>(() => {
     { field: 'productAttr', label: t('product.field.productAttr'), type: 'select', dictType: 'djs_product_attr' },
     // row30：「是否支持外购」筛选（row81-3：商品配置去掉）
     { field: 'isBuyOut', label: t('product.field.isBuyOutSupport'), type: 'select', dictType: 'djs_yes_no' },
+    { field: 'allowStoreOrder', label: t('product.field.allowStoreOrder'), type: 'select', dictType: 'djs_yes_no', clearable: true },
     // 「生产车间」搜索（row81-5：商品配置去掉）
     { field: 'productWorkshop', label: t('product.field.productWorkshop'), type: 'select', dictType: 'djs_product_workshop', multiple: true },
     { field: 'storeLocationId', label: t('product.field.storeLocation'), type: 'select', options: locationOptions.value, multiple: true },
@@ -164,8 +170,7 @@ const searchSchema = computed<SearchFieldSchema[]>(() => {
     { field: 'updateTime', label: t('product.column.updateTime'), type: 'daterange' },
     { field: 'updateBy', label: t('product.field.updateBy'), type: 'input' }
   ];
-  // 商品配置入口（isGoods）去掉「产品属性 / 是否支持外购 / 生产车间」三个搜索条件（row81-3/4/5）
-  const goodsHiddenFields = isGoods ? ['productAttr', 'isBuyOut', 'productWorkshop'] : [];
+  const goodsHiddenFields = isGoods ? ['productAttr', 'isBuyOut', 'allowStoreOrder', 'productWorkshop'] : [];
   // 入口已锁定 productType（产品/商品入口），不让用户再选 → 剔除该搜索项
   return schema.filter((f) => {
     if (presetTypes !== undefined && f.field === 'productType') return false;
@@ -210,7 +215,10 @@ const columns = computed<BizTableColumn[]>(() => {
     cols.push({ prop: 'supplierName', label: t('product.column.supplierName'), width: 140, align: 'center', showOverflowTooltip: true });
   } else {
     // row81-3：是否支持外购列仅产品配置保留
-    cols.push({ prop: 'isBuyOut', label: t('product.field.isBuyOutSupport'), width: 120, align: 'center', dictType: 'djs_yes_no' });
+    cols.push(
+      { prop: 'isBuyOut', label: t('product.field.isBuyOutSupport'), width: 120, align: 'center', dictType: 'djs_yes_no' },
+      { prop: 'allowStoreOrder', label: t('product.field.allowStoreOrder'), minWidth: 150, align: 'center' }
+    );
   }
   cols.push(
     { prop: 'productStatus', label: t('product.column.productStatus'), width: 90, align: 'center', dictType: 'sys_normal_disable' },
@@ -225,18 +233,13 @@ function buildQuery(): Omit<ProductInfoQuery, 'pageNum' | 'pageSize'> {
   const range = Array.isArray(searchModel.updateTime) ? searchModel.updateTime : [];
   // R70 多选：productType / belongType / productWorkshop / storeLocationId 改复数 IN
   // 入口锁定（presetTypes）优先，锁定时搜索区不显示 productType，用户多选 productType 走 productTypes
-  const userProductTypes =
-    Array.isArray(searchModel.productType) && searchModel.productType.length ? searchModel.productType.map((v: any) => Number(v)) : undefined;
+  const userProductTypes = Array.isArray(searchModel.productType) && searchModel.productType.length ? searchModel.productType.map(Number) : undefined;
   const belongTypes = Array.isArray(searchModel.belongType) && searchModel.belongType.length ? searchModel.belongType : undefined;
   // 车间是 CSV 多归属列，后端按 FIND_IN_SET 匹配，故传字符串码（不能 Number 化——列里存的是 '3,5' 这类串）
   const productWorkshops =
-    Array.isArray(searchModel.productWorkshop) && searchModel.productWorkshop.length
-      ? searchModel.productWorkshop.map((v: any) => String(v))
-      : undefined;
+    Array.isArray(searchModel.productWorkshop) && searchModel.productWorkshop.length ? searchModel.productWorkshop.map(String) : undefined;
   const storeLocationIds =
-    Array.isArray(searchModel.storeLocationId) && searchModel.storeLocationId.length
-      ? searchModel.storeLocationId.map((v: any) => String(v))
-      : undefined;
+    Array.isArray(searchModel.storeLocationId) && searchModel.storeLocationId.length ? searchModel.storeLocationId.map(String) : undefined;
   return {
     productId: searchModel.productId || undefined,
     productName: searchModel.productName || undefined,
@@ -246,6 +249,8 @@ function buildQuery(): Omit<ProductInfoQuery, 'pageNum' | 'pageSize'> {
     belongTypes,
     productAttr: searchModel.productAttr === undefined || searchModel.productAttr === '' ? undefined : Number(searchModel.productAttr),
     isBuyOut: searchModel.isBuyOut === undefined || searchModel.isBuyOut === '' ? undefined : Number(searchModel.isBuyOut),
+    allowStoreOrder:
+      isGoods || searchModel.allowStoreOrder == null || searchModel.allowStoreOrder === '' ? undefined : Number(searchModel.allowStoreOrder),
     productWorkshops,
     storeLocationIds,
     productStatus: searchModel.productStatus === undefined || searchModel.productStatus === '' ? undefined : Number(searchModel.productStatus),
@@ -276,7 +281,7 @@ async function fetchList() {
  * 取图列回落：产品图片优先 productThumb，其次 mp 端写入的 imageOssId（COALESCE 语义），
  * 两者都取不到 OSS url 时返回 undefined → 模板渲染统一静态占位图。
  */
-function resolveThumbUrl(row: ProductInfoVO): string | undefined {
+function resolveThumbUrl(row: Pick<ProductInfoVO, 'productThumb' | 'imageOssId'>): string | undefined {
   if (row.productThumb && thumbUrlMap.value[String(row.productThumb)]) {
     return thumbUrlMap.value[String(row.productThumb)];
   }
@@ -287,9 +292,7 @@ function resolveThumbUrl(row: ProductInfoVO): string | undefined {
 }
 
 async function loadThumbUrls() {
-  const ids = Array.from(
-    new Set(list.value.flatMap((r) => [r.productThumb, r.imageOssId]).filter((v): v is string => !!v))
-  );
+  const ids = Array.from(new Set(list.value.flatMap((r) => [r.productThumb, r.imageOssId]).filter((v): v is string => !!v)));
   if (ids.length === 0) {
     thumbUrlMap.value = {};
     return;
@@ -297,7 +300,7 @@ async function loadThumbUrls() {
   try {
     const res = await listOssByIds(ids.join(','));
     const map: Record<string, string> = {};
-    (res.data ?? []).forEach((o: any) => {
+    (res.data ?? []).forEach((o) => {
       if (o?.ossId != null && o?.url) {
         map[String(o.ossId)] = o.url;
       }
@@ -309,18 +312,13 @@ async function loadThumbUrls() {
   }
 }
 
-function handleSearch(payload: Record<string, any>) {
+function handleSearch(payload: Record<string, unknown>) {
   Object.assign(searchModel, payload);
   pageNum.value = 1;
   fetchList();
 }
 function handleReset() {
-  Object.keys(searchModel).forEach((k) => (searchModel[k] = undefined));
-  // R70 多选字段重置成空数组（el-select multiple）
-  searchModel.productType = [];
-  searchModel.belongType = [];
-  searchModel.productWorkshop = [];
-  searchModel.storeLocationId = [];
+  Object.assign(searchModel, defaultSearchModel());
   pageNum.value = 1;
   fetchList();
 }
@@ -356,7 +354,7 @@ async function handleToggleStatus(row: BizRow) {
 function handleExport() {
   const q = buildQuery();
   // 导出走 form-urlencoded，CSV 数组手动展开为字符串（R70 多选 4 字段）
-  const params: Record<string, any> = { ...q };
+  const params: Record<string, unknown> = { ...q };
   if (q.productTypes && q.productTypes.length > 0) {
     params.productTypes = q.productTypes.join(',');
   }
@@ -378,8 +376,8 @@ function handleFormSuccess() {
 /** 加载存储仓库（库位）下拉项 */
 async function loadLocationOptions() {
   try {
-    const res = await listLocation({ pageNum: 1, pageSize: 500 } as any);
-    const rows = (res.rows ?? res.data ?? []) as Array<{ id: number | string; locationName: string }>;
+    const res = (await listLocation({ pageNum: 1, pageSize: 500 })) as unknown as { rows?: LocationInfoVO[]; data?: LocationInfoVO[] };
+    const rows = res.rows ?? res.data ?? [];
     locationOptions.value = rows.map((r) => ({ label: r.locationName, value: String(r.id) }));
   } catch (e) {
     console.warn('[Product] listLocation failed', e);
