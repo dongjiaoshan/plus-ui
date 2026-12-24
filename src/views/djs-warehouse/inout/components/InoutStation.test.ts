@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import enUS from '@/lang/warehouseInout/en_US';
+import zhCN from '@/lang/warehouseInout/zh_CN';
 
 const api = vi.hoisted(() => ({
   getBurnPigs: vi.fn(),
@@ -514,6 +516,17 @@ describe('historical half-bar eligibility', () => {
   });
 });
 
+it('explains the raw material resale requirement for direct dispatch in both languages', () => {
+  for (const key of ['preparationDemand', 'otherMaterialDemand'] as const) {
+    expect(zhCN[key]).toContain('是否原材料外售');
+    expect(zhCN[key]).not.toContain('待备料或处理');
+    expect(enUS[key]).toMatch(/Raw Material Resale/i);
+    expect(enUS[key]).not.toMatch(/Preparation or processing/i);
+  }
+  expect(zhCN.otherMaterialDemand).toContain('产品配置');
+  expect(zhCN.otherMaterialDemand).not.toContain('商品配置');
+});
+
 describe('rows267-270 retest', () => {
   it('lets the right half be entered after the left half is recorded, with one entry per product', async () => {
     api.getBurnProducts.mockResolvedValue({
@@ -579,7 +592,7 @@ describe('rows267-270 retest', () => {
                 },
                 {
                   storeId: '9260929000000077',
-                  storeName: '待备料门店',
+                  storeName: '非直出门店',
                   productId: '9260929000000006',
                   productName: '通排加工品',
                   productUnit: '盒',
@@ -599,7 +612,7 @@ describe('rows267-270 retest', () => {
     expect(wrapper.find('.product-demand-weight').text()).toBe('3.000 kg');
     expect(wrapper.findAll('.store-demand-card')).toHaveLength(2);
     const preparation = wrapper.findAll('.store-demand-card')[1];
-    expect(preparation.text()).toContain('待备料门店');
+    expect(preparation.text()).toContain('非直出门店');
     expect(preparation.text()).toContain('materialDemandWeight：1.000 kg');
     expect(preparation.text()).toContain('preparationDemand');
     expect(preparation.attributes('disabled')).toBeDefined();
