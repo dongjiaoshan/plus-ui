@@ -40,9 +40,10 @@ export default {
   demandUnknown: 'Store demand: —',
   demandQuantity: 'Demand quantity',
   minimumWeight: 'Minimum dispatch weight',
-  noStoreDemand: 'No eligible material-sale demand today',
-  otherMaterialDemand:
-    'The material card includes demand requiring preparation or processing. Only direct material-sale demand can be selected here.',
+  noStoreDemand: 'No unmet store demand today',
+  materialDemandWeight: 'Raw material demand weight',
+  preparationDemand: 'Preparation or processing required · direct sale unavailable',
+  otherMaterialDemand: 'Demand requiring preparation or processing is shown for reference. Follow the relevant warehouse production process.',
   underDemand: 'Cannot dispatch: the weight is below the required demand weight.',
   overMeasure: 'The weight exceeds demand by 3%. Continue dispatching?',
   fresh: 'Fresh pork storage',

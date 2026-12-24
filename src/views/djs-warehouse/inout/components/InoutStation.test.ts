@@ -573,7 +573,20 @@ describe('rows267-270 retest', () => {
                   productUnit: 'kg',
                   demandQuantity: '2',
                   minimumWeight: '2',
-                  measureWeight: '2'
+                  measureWeight: '2',
+                  directSaleEligible: true,
+                  materialDemandWeight: '2'
+                },
+                {
+                  storeId: '9260929000000077',
+                  storeName: '待备料门店',
+                  productId: '9260929000000006',
+                  productName: '通排加工品',
+                  productUnit: '盒',
+                  demandQuantity: '2',
+                  minimumWeight: '0.5',
+                  directSaleEligible: false,
+                  materialDemandWeight: '1'
                 }
               ]
             : []
@@ -584,7 +597,13 @@ describe('rows267-270 retest', () => {
     expect(api.getCutStoreDemands).toHaveBeenCalledWith(productId);
     expect(wrapper.find('.destination-options button.active').text()).toBe('storeDemand');
     expect(wrapper.find('.product-demand-weight').text()).toBe('3.000 kg');
-    expect(wrapper.findAll('.store-demand-card')).toHaveLength(1);
+    expect(wrapper.findAll('.store-demand-card')).toHaveLength(2);
+    const preparation = wrapper.findAll('.store-demand-card')[1];
+    expect(preparation.text()).toContain('待备料门店');
+    expect(preparation.text()).toContain('materialDemandWeight：1.000 kg');
+    expect(preparation.text()).toContain('preparationDemand');
+    expect(preparation.attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.store-demand-card').attributes('aria-pressed')).toBe('true');
     expect(wrapper.find('.store-demand-hint').text()).toBe('otherMaterialDemand');
     expect(wrapper.find('.source-card').text()).toContain('右半扇');
     await wrapper.find('.store-demand-card').trigger('click');
@@ -607,21 +626,77 @@ describe('rows267-270 retest', () => {
         { productId: '9260929000000024', productName: '筒骨', hasTodayDemand: false, todayRemainingDemandWeight: 0 }
       ]
     });
-    api.getCutStoreDemands.mockResolvedValue({ data: [] });
+    api.getCutStoreDemands.mockImplementation((id: string) =>
+      Promise.resolve({
+        data:
+          id === productId
+            ? [
+                {
+                  storeId,
+                  storeName: '二七滨江',
+                  productId: '9260929000000005',
+                  productName: '通排生产品',
+                  productUnit: 'kg',
+                  demandQuantity: '2.375',
+                  minimumWeight: '2.375',
+                  materialDemandWeight: '2.375',
+                  directSaleEligible: false
+                }
+              ]
+            : []
+      })
+    );
     const wrapper = render('cut');
     await flushPromises();
     expect(wrapper.findAll('.product-demand').map((label) => label.text())).toEqual(['storeDemand：2.375 kg', 'demandSatisfied', 'demandUnknown']);
     expect(wrapper.find('.product-demand-weight').text()).toBe('2.375 kg');
     expect(wrapper.findAll('.product-card')[3].find('.product-demand').exists()).toBe(false);
-    expect(wrapper.find('.destination-options button.active').text()).toBe('warehouseOut');
-    await wrapper.findAll('.destination-options button')[1].trigger('click');
-    await flushPromises();
-    expect(wrapper.find('.store-demand-card').exists()).toBe(false);
+    expect(wrapper.find('.destination-options button.active').text()).toBe('storeDemand');
+    expect(wrapper.find('.store-demand-card').text()).toContain('二七滨江');
+    expect(wrapper.find('.store-demand-card').text()).toContain('materialDemandWeight：2.375 kg');
+    expect(wrapper.find('.store-demand-card').text()).toContain('preparationDemand');
+    expect(wrapper.find('.store-demand-card').attributes('disabled')).toBeDefined();
     expect(wrapper.find('.store-demand-hint').text()).toBe('otherMaterialDemand');
+    await wrapper.find('.test-weight').setValue('2.375');
     expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
+    expect(api.submitCut).not.toHaveBeenCalled();
+    await wrapper.findAll('.destination-options button')[0].trigger('click');
+    expect(wrapper.find('.destination-options button.active').text()).toBe('warehouseOut');
     await wrapper.findAll('.product-card')[1].trigger('click');
     await flushPromises();
     expect(wrapper.findAll('.product-demand').map((label) => label.text())).toEqual(['storeDemand：2.375 kg', 'demandSatisfied', 'demandUnknown']);
+    wrapper.unmount();
+  });
+  it.each([
+    { fulfilled: true, label: 'demandSatisfied' },
+    { fulfilled: false, label: undefined }
+  ])('refreshes an outdated positive raw-material card when no open store demand remains ($fulfilled)', async ({ fulfilled, label }) => {
+    const materialId = '9260929000000022';
+    api.getCutBars.mockResolvedValue({ data: [{ barInfoId: pigId, cutRecordId: '9260929000000099' }] });
+    api.getCutProducts.mockResolvedValue({
+      data: [
+        { productId, productName: '通排' },
+        { productId: materialId, productName: '板油', hasTodayDemand: true, todayRemainingDemandWeight: 4, hasNonDirectTodayDemand: true }
+      ]
+    });
+    api.getCutStoreDemands.mockImplementation((id: string) =>
+      Promise.resolve({
+        data: { hasTodayDemand: id === materialId && fulfilled, todayRemainingDemandWeight: 0, hasNonDirectTodayDemand: false, demands: [] }
+      })
+    );
+    const wrapper = render('cut');
+    await flushPromises();
+    const materialCard = wrapper.findAll('.product-card')[1];
+    expect(materialCard.find('.product-demand-weight').text()).toBe('4.000 kg');
+    await materialCard.trigger('click');
+    await flushPromises();
+    const demandLabel = materialCard.find('.product-demand');
+    expect(demandLabel.exists() ? demandLabel.text() : undefined).toBe(label);
+    expect(wrapper.find('.destination-options button.active').text()).toBe('warehouseOut');
+    await wrapper.findAll('.destination-options button')[1].trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.store-demand-hint').exists()).toBe(false);
+    expect(wrapper.find('.store-demands').text()).toBe('noStoreDemand');
     wrapper.unmount();
   });
 });

@@ -108,6 +108,7 @@
               type="button"
               :class="{ active: destination === option.value }"
               :aria-pressed="destination === option.value"
+              :disabled="!isBurn && storesLoading"
               @click="selectDestination(option.value)"
             >
               {{ option.label }}
@@ -132,12 +133,17 @@
               class="store-demand-card"
               :class="{ active: cutDemandKey === `${demand.storeId}:${demand.productId}` }"
               :aria-pressed="cutDemandKey === `${demand.storeId}:${demand.productId}`"
+              :disabled="demand.directSaleEligible === false"
               @click="cutDemandKey = `${demand.storeId}:${demand.productId}`"
             >
               <strong>{{ demand.storeName }}</strong>
               <span>{{ demand.productName }}</span>
               <span>{{ tr('demandQuantity') }}：{{ Number(demand.demandQuantity) }} {{ demand.productUnit }}</span>
-              <span v-if="Number(demand.minimumWeight) > 0">{{ tr('minimumWeight') }}：{{ kg(demand.minimumWeight) }}</span>
+              <span v-if="demand.materialDemandWeight !== undefined">
+                {{ tr('materialDemandWeight') }}：{{ kg(demand.materialDemandWeight ?? undefined) }}
+              </span>
+              <span v-if="demand.directSaleEligible === false" class="store-demand-preparation">{{ tr('preparationDemand') }}</span>
+              <span v-else-if="Number(demand.minimumWeight) > 0">{{ tr('minimumWeight') }}：{{ kg(demand.minimumWeight) }}</span>
             </button>
             <p v-if="!storesLoading && !cutDemands.length">{{ tr('noStoreDemand') }}</p>
             <p v-if="!storesLoading && selectedProduct.hasNonDirectTodayDemand" class="store-demand-hint">
@@ -234,7 +240,8 @@ const products = ref<InoutProduct[]>([]);
 const stores = ref<ShipStore[]>([]);
 const cutDemands = ref<CutStoreDemand[]>([]);
 const cutDemandKey = ref('');
-const selectedCutDemand = computed(() => cutDemands.value.find((d) => `${d.storeId}:${d.productId}` === cutDemandKey.value));
+const directCutDemands = computed(() => cutDemands.value.filter((d) => d.directSaleEligible !== false));
+const selectedCutDemand = computed(() => directCutDemands.value.find((d) => `${d.storeId}:${d.productId}` === cutDemandKey.value));
 const recent = ref<RecentDestination[]>([]);
 const outOptions = ref<{ value: string; label: string }[]>([]);
 const selectedKey = ref('');
@@ -389,15 +396,23 @@ async function selectDestination(value: BurnDestination | CutDestination) {
 }
 
 async function loadCutDemands(generation: number, selectDefault: boolean) {
-  if (!selectedProduct.value) return;
+  const product = selectedProduct.value;
+  if (!product) return;
   cutDemands.value = [];
   storesLoading.value = true;
   loadError.value = '';
   try {
-    const result = await getCutStoreDemands(selectedProduct.value.productId);
+    const { data } = await getCutStoreDemands(product.productId);
     if (generation !== productGeneration || (!selectDefault && destination.value !== 'store')) return;
-    cutDemands.value = result.data;
-    const onlyDemand = cutDemands.value.length === 1 ? cutDemands.value[0] : undefined;
+    if (Array.isArray(data)) {
+      // Staging deployments may briefly run this UI against the previous API version.
+      cutDemands.value = data;
+    } else {
+      const { demands, ...summary } = data;
+      Object.assign(product, summary);
+      cutDemands.value = demands;
+    }
+    const onlyDemand = directCutDemands.value.length === 1 ? directCutDemands.value[0] : undefined;
     cutDemandKey.value = onlyDemand ? `${onlyDemand.storeId}:${onlyDemand.productId}` : '';
     if (selectDefault) destination.value = cutDemands.value.length ? 'store' : 'outbound';
   } catch (error) {
@@ -598,11 +613,19 @@ onMounted(() => refresh());
   border: 1px solid var(--el-border-color);
   border-radius: 8px;
   cursor: pointer;
+  &:disabled {
+    color: var(--el-text-color-regular);
+    background: var(--el-fill-color-light);
+    cursor: default;
+  }
   &.active {
     color: var(--el-color-primary);
     border-color: var(--el-color-primary);
     background: var(--el-color-primary-light-9);
   }
+}
+.store-demand-preparation {
+  color: var(--el-color-warning);
 }
 .inout-station {
   display: grid;
