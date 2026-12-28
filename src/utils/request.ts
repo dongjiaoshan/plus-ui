@@ -147,8 +147,8 @@ service.interceptors.response.use(
     }
     // 未设置状态码则默认成功状态
     const code = res.data.code || HttpStatus.SUCCESS;
-    // 获取错误信息
-    const msg = errorCode[code] || res.data.msg || errorCode['default'];
+    // 获取错误信息（403 优先展示后端具体原因，如门店上下文/无权门店提示，再兜底通用文案）
+    const msg = code === 403 ? res.data.msg || errorCode[code] : errorCode[code] || res.data.msg || errorCode['default'];
     // 二进制数据则直接返回
     if (res.request.responseType === 'blob' || res.request.responseType === 'arraybuffer') {
       return res.data;
