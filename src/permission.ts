@@ -8,6 +8,7 @@ import { isRelogin } from '@/utils/request';
 import { useUserStore } from '@/store/modules/user';
 import { useSettingsStore } from '@/store/modules/settings';
 import { usePermissionStore } from '@/store/modules/permission';
+import { useStoreContextStore } from '@/store/modules/storeContext';
 import { ElMessage } from 'element-plus/es';
 
 NProgress.configure({ showSpinner: false });
@@ -51,6 +52,13 @@ router.beforeEach(async (to, from, next) => {
           next({ path: to.path, replace: true, params: to.params, query: to.query, hash: to.hash, name: to.name as string }); // hack方法 确保addRoutes已完成
         }
       } else {
+        if (to.path.startsWith('/djs-store')) {
+          // 进入门店域前先就绪当前门店上下文，避免页面 onMounted 抢在 StoreSwitcher 前发无头请求触发 403；
+          // 从非门店域（如系统管理→门店管理改完员工挂载后）切入时强刷，确保权限列表实时生效。
+          await useStoreContextStore()
+            .loadMyStores(!from.path.startsWith('/djs-store'))
+            .catch(() => {});
+        }
         next();
       }
     }

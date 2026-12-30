@@ -5,7 +5,7 @@
         <h2>{{ tr(isBurn ? 'pigTitle' : 'cutTitle') }}</h2>
         <el-button :loading="loading" :disabled="busy" @click="refresh()">{{ tr('refresh') }}</el-button>
       </header>
-      <el-alert v-if="loadError" :title="loadError" type="error" :closable="false" show-icon />
+      <el-alert v-if="displayedLoadError" :title="displayedLoadError" type="error" :closable="false" show-icon />
       <div v-loading="loading" class="source-strip" :aria-label="tr(isBurn ? 'pigs' : 'bars')">
         <button
           v-for="source in sources"
@@ -13,7 +13,7 @@
           type="button"
           class="source-card"
           :class="{ active: source.key === selectedKey, 'over-age': isOverAge(source), 'source-card--cut': !isBurn }"
-          :disabled="busy || loading"
+          :disabled="busy || loading || (!isBurn && productsLoading)"
           :aria-pressed="source.key === selectedKey"
           @click="selectSource(source.key)"
         >
@@ -49,7 +49,12 @@
           :aria-pressed="product.productId === selectedProductId"
           @click="selectProduct(product)"
         >
-          <el-image v-if="product.imageUrl" :src="product.imageUrl" fit="contain" class="product-image">
+          <el-image
+            v-if="product.imageUrl"
+            :src="isBurn ? product.imageUrl : toProductThumbUrl(product.imageUrl)"
+            fit="contain"
+            class="product-image"
+          >
             <template #error
               ><span class="image-fallback">{{ product.productName }}</span></template
             >
@@ -79,13 +84,13 @@
             type="primary"
             class="finish-button"
             :loading="finishing"
-            :disabled="busy || loading || !selectedSource || (!isBurn && !selectedSource.bar?.cutRecordId)"
+            :disabled="busy || loading || !selectedSource || (!isBurn && (!!cutBarsError || !selectedSource.bar?.cutRecordId))"
             @click="finish"
             >{{ tr(isBurn ? 'finishBurn' : 'finishCut') }}</el-button
           >
         </div>
       </div>
-      <fieldset :disabled="busy || loading || productsLoading || storesLoading || !selectedProduct" class="entry-fields">
+      <fieldset :disabled="busy || entryUnavailable" class="entry-fields">
         <div class="weight-label">
           <label>{{ selectedProduct?.productName || tr('productWeight') }}</label>
           <ScaleFillBar v-model="weight" :in-gram="false" />
@@ -186,13 +191,44 @@
   </div>
 </template>
 
+<script lang="ts">
+import { getDicts } from '@/api/system/dict/data';
+import { useDictStore } from '@/store/modules/dict';
+
+const outDestDict = 'djs_stock_out_dest';
+const pendingOutDestDicts = new WeakMap<ReturnType<typeof useDictStore>, Promise<DictDataOption[]>>();
+
+async function getOutOptions(store: ReturnType<typeof useDictStore>) {
+  const cached = store.getDict(outDestDict);
+  if (cached) return cached;
+
+  const pending = pendingOutDestDicts.get(store);
+  if (pending) return pending;
+
+  const request = getDicts(outDestDict)
+    .then(({ data }) => {
+      const options = data.map((item) => ({
+        label: item.dictLabel,
+        value: String(item.dictValue),
+        elTagType: item.listClass,
+        elTagClass: item.cssClass
+      }));
+      store.setDict(outDestDict, options);
+      return options;
+    })
+    .finally(() => pendingOutDestDicts.delete(store));
+  pendingOutDestDicts.set(store, request);
+  return request;
+}
+</script>
+
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import axios from 'axios';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Box } from '@element-plus/icons-vue';
 import { useUserStore } from '@/store/modules/user';
-import { getDicts } from '@/api/system/dict/data';
 import {
   getBurnPigs,
   getBurnProducts,
@@ -223,6 +259,7 @@ import { useTare } from '../../production/packEntry/components/useTare';
 import { confirmWeighing } from '../../production/packEntry/components/confirmWeighing';
 import { isOverAgeDays } from '../../production/packEntry/components/overAge';
 import { operationKey } from './operationKey';
+import { toProductThumbUrl } from './productThumb';
 
 const props = defineProps<{ mode: 'burn' | 'cut' }>();
 const { t } = useI18n();
@@ -242,8 +279,10 @@ const cutDemands = ref<CutStoreDemand[]>([]);
 const cutDemandKey = ref('');
 const directCutDemands = computed(() => cutDemands.value.filter((d) => d.directSaleEligible !== false));
 const selectedCutDemand = computed(() => directCutDemands.value.find((d) => `${d.storeId}:${d.productId}` === cutDemandKey.value));
-const recent = ref<RecentDestination[]>([]);
-const outOptions = ref<{ value: string; label: string }[]>([]);
+const recentDestinations = ref<RecentDestination[]>([]);
+const outOptions = ref<DictDataOption[]>([]);
+const recent = computed(() => recentDestinations.value.filter((d) => outOptions.value.some((o) => o.value === d.value)));
+const dictStore = useDictStore();
 const selectedKey = ref('');
 const selectedProductId = ref('');
 const selectedSource = computed(() => sources.value.find((s) => s.key === selectedKey.value));
@@ -259,6 +298,18 @@ const loading = ref(false);
 const productsLoading = ref(false);
 const storesLoading = ref(false);
 const loadError = ref('');
+const cutBarsError = ref('');
+const cutProductsError = ref('');
+const cutDemandsError = ref('');
+const displayedLoadError = computed(() => cutBarsError.value || cutProductsError.value || cutDemandsError.value || loadError.value);
+const entryUnavailable = computed(
+  () =>
+    loading.value ||
+    productsLoading.value ||
+    storesLoading.value ||
+    !selectedProduct.value ||
+    (!isBurn.value && (!selectedSource.value || !!cutBarsError.value || !!cutProductsError.value || !!cutDemandsError.value))
+);
 const submitting = ref(false);
 const finishing = ref(false);
 const busy = computed(() => submitting.value || finishing.value);
@@ -267,10 +318,16 @@ const requests = operationKey(sessionStorage, `${useUserStore().userId}:${props.
 let sourceGeneration = 0;
 let productGeneration = 0;
 let refreshGeneration = 0;
+let recentGeneration = 0;
+let pendingCutSourceKey = '';
+let demandController: AbortController | undefined;
+let disposed = false;
 onBeforeUnmount(() => {
+  disposed = true;
   sourceGeneration++;
   productGeneration++;
   refreshGeneration++;
+  demandController?.abort();
 });
 
 const destinationOptions = computed(() => {
@@ -310,6 +367,7 @@ const underDemand = computed(
 );
 const canSubmit = computed(
   () =>
+    (isBurn.value || !entryUnavailable.value) &&
     !!selectedSource.value &&
     !!selectedProduct.value &&
     !isFull(selectedProduct.value) &&
@@ -320,7 +378,21 @@ const canSubmit = computed(
     (destination.value !== 'outbound' || !!outDest.value)
 );
 
+function preferredProduct(keepProduct: string) {
+  return products.value.find((p) => p.productId === keepProduct && !isFull(p)) || products.value.find((p) => !isFull(p));
+}
+
 async function selectSource(key: string, keepProduct = '') {
+  if (!isBurn.value) {
+    if (loading.value || productsLoading.value) return;
+    pendingCutSourceKey = '';
+    selectedKey.value = key;
+    const previousProduct = keepProduct || selectedProductId.value;
+    if (products.value.length) await selectProduct(preferredProduct(previousProduct));
+    else await loadCutProducts(refreshGeneration, previousProduct);
+    return;
+  }
+
   const generation = ++sourceGeneration;
   productGeneration++;
   if (key) loadError.value = '';
@@ -338,11 +410,10 @@ async function selectSource(key: string, keepProduct = '') {
   }
   productsLoading.value = true;
   try {
-    const result = isBurn.value ? await getBurnProducts(key) : await getCutProducts();
+    const result = await getBurnProducts(key);
     if (generation !== sourceGeneration) return;
     products.value = result.data;
-    const previous = products.value.find((p) => p.productId === keepProduct && !isFull(p));
-    const product = previous || products.value.find((p) => !isFull(p));
+    const product = preferredProduct(keepProduct);
     if (product) await selectProduct(product);
   } catch (error) {
     if (generation === sourceGeneration) loadError.value = error instanceof Error ? error.message : tr('loadFailed');
@@ -351,20 +422,24 @@ async function selectSource(key: string, keepProduct = '') {
   }
 }
 
-async function selectProduct(product: InoutProduct) {
+async function selectProduct(product?: InoutProduct, keepCutDemands = false) {
   const generation = ++productGeneration;
   loadError.value = '';
-  selectedProductId.value = product.productId;
+  cutDemandsError.value = '';
+  selectedProductId.value = product?.productId ?? '';
   weight.value = undefined;
   outDest.value = '';
   storeId.value = '';
   stores.value = [];
-  cutDemands.value = [];
+  if (!keepCutDemands) {
+    cutDemands.value = [];
+    destination.value = isBurn.value ? 'warehouse' : 'outbound';
+  }
   cutDemandKey.value = '';
-  destination.value = isBurn.value ? 'warehouse' : 'outbound';
   storesLoading.value = false;
+  if (!product) return;
   if (!isBurn.value) {
-    await loadCutDemands(generation, true);
+    await loadCutDemands(generation, true, keepCutDemands);
     return;
   }
   if (!product.isWhiteBar) return;
@@ -391,19 +466,24 @@ async function selectProduct(product: InoutProduct) {
 async function selectDestination(value: BurnDestination | CutDestination) {
   destination.value = value;
   cutDemandKey.value = '';
+  cutDemandsError.value = '';
   if (isBurn.value || value !== 'store' || !selectedProduct.value) return;
+  cutDemands.value = [];
   await loadCutDemands(productGeneration, false);
 }
 
-async function loadCutDemands(generation: number, selectDefault: boolean) {
+async function loadCutDemands(generation: number, selectDefault: boolean, preserveOnError = false) {
   const product = selectedProduct.value;
   if (!product) return;
-  cutDemands.value = [];
+  demandController?.abort();
+  const controller = new AbortController();
+  demandController = controller;
   storesLoading.value = true;
   loadError.value = '';
+  cutDemandsError.value = '';
   try {
-    const { data } = await getCutStoreDemands(product.productId);
-    if (generation !== productGeneration || (!selectDefault && destination.value !== 'store')) return;
+    const { data } = await getCutStoreDemands(product.productId, controller.signal);
+    if (controller.signal.aborted || generation !== productGeneration || (!selectDefault && destination.value !== 'store')) return;
     if (Array.isArray(data)) {
       // Staging deployments may briefly run this UI against the previous API version.
       cutDemands.value = data;
@@ -416,44 +496,123 @@ async function loadCutDemands(generation: number, selectDefault: boolean) {
     cutDemandKey.value = onlyDemand ? `${onlyDemand.storeId}:${onlyDemand.productId}` : '';
     if (selectDefault) destination.value = cutDemands.value.length ? 'store' : 'outbound';
   } catch (error) {
+    if (
+      controller.signal.aborted ||
+      axios.isCancel(error) ||
+      (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ERR_CANCELED')
+    ) {
+      return;
+    }
     if (generation === productGeneration && (selectDefault || destination.value === 'store')) {
-      loadError.value = error instanceof Error ? error.message : tr('loadFailed');
-      if (selectDefault) selectedProductId.value = '';
+      const message = error instanceof Error ? error.message : tr('loadFailed');
+      if (preserveOnError) {
+        cutDemandsError.value = message;
+      } else {
+        loadError.value = message;
+        if (selectDefault) selectedProductId.value = '';
+      }
     }
   } finally {
-    if (generation === productGeneration) storesLoading.value = false;
+    if (demandController === controller) {
+      demandController = undefined;
+      if (generation === productGeneration) storesLoading.value = false;
+    }
   }
 }
 
-async function refresh(preferredKey = selectedKey.value, keepProduct = selectedProductId.value) {
+async function loadCutBars(generation: number, preferredKey: string, strictPreferred = false) {
+  loading.value = true;
+  cutBarsError.value = '';
+  try {
+    const { data } = await getCutBars();
+    if (generation !== refreshGeneration) return;
+    // Keep the server's ordering across both source types.
+    sources.value = data.map((bar) => ({
+      key: bar.cutRecordId ? `cut:${bar.cutRecordId}` : `in:${bar.inhouseId}`,
+      label: bar.earNo || bar.whiteBarNo,
+      time: bar.inTime || '',
+      bar
+    }));
+    const matched = sources.value.find((s) => s.key === preferredKey);
+    if (matched) selectedKey.value = matched.key;
+    else if (strictPreferred && preferredKey) selectedKey.value = '';
+    else selectedKey.value = sources.value[0]?.key || '';
+    pendingCutSourceKey = '';
+  } catch (error) {
+    if (generation === refreshGeneration) {
+      if (strictPreferred && preferredKey) pendingCutSourceKey = preferredKey;
+      cutBarsError.value = error instanceof Error ? error.message : tr('loadFailed');
+    }
+  } finally {
+    if (generation === refreshGeneration) loading.value = false;
+  }
+}
+
+async function loadCutProducts(generation: number, keepProduct: string) {
+  productsLoading.value = true;
+  cutProductsError.value = '';
+  try {
+    const { data } = await getCutProducts();
+    if (generation !== refreshGeneration) return;
+    products.value = data;
+  } catch (error) {
+    if (generation === refreshGeneration) cutProductsError.value = error instanceof Error ? error.message : tr('loadFailed');
+    return;
+  } finally {
+    if (generation === refreshGeneration) productsLoading.value = false;
+  }
+
+  const product = preferredProduct(keepProduct);
+  await selectProduct(product, !!product && product.productId === selectedProductId.value);
+}
+
+async function loadOutOptions() {
+  try {
+    const options = await getOutOptions(dictStore);
+    if (!disposed) outOptions.value = options;
+  } catch (error) {
+    console.warn(`Failed to load ${outDestDict}`, error);
+  }
+}
+
+async function loadRecentDestinations() {
+  const generation = ++recentGeneration;
+  try {
+    const { data } = await (isBurn.value ? getRecentOutDests() : getRecentOutDests(true));
+    if (!disposed && generation === recentGeneration) recentDestinations.value = data;
+  } catch (error) {
+    console.warn('Failed to load recent outbound destinations', error);
+  }
+}
+
+async function refresh(preferredKey = selectedKey.value, keepProduct = selectedProductId.value, includeRecent = true) {
   const generation = ++refreshGeneration;
   sourceGeneration++;
   productGeneration++;
-  loading.value = true;
   loadError.value = '';
+  if (!isBurn.value) {
+    demandController?.abort();
+    storesLoading.value = false;
+    const strictKey = preferredKey && preferredKey !== selectedKey.value ? preferredKey : pendingCutSourceKey;
+    const targetKey = strictKey || preferredKey;
+    const main = Promise.all([loadCutBars(generation, targetKey, !!strictKey), loadCutProducts(generation, keepProduct)]);
+    void loadOutOptions();
+    if (includeRecent) void loadRecentDestinations();
+    await main;
+    return;
+  }
+
+  loading.value = true;
   try {
-    const list = isBurn.value
-      ? (await getBurnPigs()).data.map(
-          (pig): Source => ({ key: pig.id, label: pig.earNo || pig.barId, time: pig.receiveTime || pig.marketingTime || '', pig })
-        )
-      : (await getCutBars()).data.map(
-          (bar): Source => ({
-            key: bar.cutRecordId ? `cut:${bar.cutRecordId}` : `in:${bar.inhouseId}`,
-            label: bar.earNo || bar.whiteBarNo,
-            time: bar.inTime || '',
-            bar
-          })
-        );
+    const { data } = await getBurnPigs();
     if (generation !== refreshGeneration) return;
-    // The cut API already merges both sources by newest inbound time and numeric record ID.
-    // Preserve that order rather than re-sorting prefixed cut:/in: keys in the browser.
-    sources.value = isBurn.value ? list.sort((a, b) => b.time.localeCompare(a.time) || a.key.localeCompare(b.key)) : list;
+    sources.value = data
+      .map((pig): Source => ({ key: pig.id, label: pig.earNo || pig.barId, time: pig.receiveTime || pig.marketingTime || '', pig }))
+      .sort((a, b) => b.time.localeCompare(a.time) || a.key.localeCompare(b.key));
     const selected = sources.value.find((s) => s.key === preferredKey) || sources.value[0];
     await selectSource(selected?.key || '', keepProduct);
-    const [dict, destinations] = await Promise.all([getDicts('djs_stock_out_dest'), getRecentOutDests()]);
     if (generation !== refreshGeneration) return;
-    outOptions.value = dict.data.map((d) => ({ value: String(d.dictValue), label: d.dictLabel }));
-    recent.value = destinations.data.filter((d) => outOptions.value.some((o) => o.value === d.value));
+    await Promise.all([loadOutOptions(), loadRecentDestinations()]);
   } catch (error) {
     if (generation === refreshGeneration) {
       loadError.value = error instanceof Error ? error.message : tr('loadFailed');
@@ -472,6 +631,7 @@ async function submit() {
   const productId = selectedProduct.value.productId;
   const common = { productId, weight: Number(netWeight.value).toFixed(3), ...tare.weighPayload() };
   let nextKey = source.key;
+  let includeRecent = true;
   try {
     // 超计量告警先于最终确认：工人先知道超了，再在二次确认里看总账点「确定」
     let allowOverMeasure = false;
@@ -520,10 +680,11 @@ async function submit() {
       const receipt = await submitCut({ ...payload, requestId: requests.forPayload(payload) });
       requests.acknowledge(payload);
       if (receipt.data.cutRecordId) nextKey = `cut:${receipt.data.cutRecordId}`;
+      includeRecent = payload.destination === 'outbound';
     }
     weight.value = undefined;
     ElMessage.success(tr('saved'));
-    await refresh(nextKey, productId);
+    await refresh(nextKey, productId, includeRecent);
   } catch {
     // Cancelled confirmation, or request.ts displays the server/transport failure; preserve the weight and request ID for retry.
   } finally {
@@ -559,7 +720,7 @@ function destinationText(): string {
 }
 
 async function finish() {
-  if (busy.value || !selectedSource.value) return;
+  if (busy.value || !selectedSource.value || (!isBurn.value && (loading.value || cutBarsError.value))) return;
   const source = selectedSource.value;
   const sourceId = source.pig?.id || source.bar?.cutRecordId;
   if (!sourceId) return;

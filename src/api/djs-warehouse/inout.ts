@@ -123,10 +123,13 @@ export const getBurnPigs = (): AxiosPromise<BurnPig[]> => request({ url: `${base
 export const getBurnProducts = (barInfoId: string): AxiosPromise<InoutProduct[]> => request({ url: `${base}/burn/products`, params: { barInfoId } });
 export const getCutBars = (): AxiosPromise<CutBar[]> => request({ url: `${base}/cut/bars` });
 export const getCutProducts = (): AxiosPromise<InoutProduct[]> => request({ url: `${base}/cut/products` });
-export const getCutStoreDemands = (materialProductId: string): AxiosPromise<CutStoreDemandView | CutStoreDemand[]> =>
-  request({ url: `${base}/cut/store-demands`, params: { materialProductId, includePreparation: true } });
+export const getCutStoreDemands = (materialProductId: string, signal?: AbortSignal): AxiosPromise<CutStoreDemandView | CutStoreDemand[]> =>
+  request({ url: `${base}/cut/store-demands`, params: { materialProductId, includePreparation: true }, signal });
 export const getShipStores = (productId: string): AxiosPromise<ShipStore[]> => request({ url: `${base}/shipStores`, params: { productId } });
-export const getRecentOutDests = (): AxiosPromise<RecentDestination[]> => request({ url: `${base}/recentOutDests` });
+export const getRecentOutDests = (suppressErrorMsg = false): AxiosPromise<RecentDestination[]> => {
+  const config = { url: `${base}/recentOutDests`, suppressErrorMsg };
+  return request(config);
+};
 export const submitBurn = (data: BurnSubmission): AxiosPromise<InoutReceipt> => request({ url: `${base}/burn/submit`, method: 'post', data });
 export const submitCut = (data: CutSubmission): AxiosPromise<InoutReceipt> => request({ url: `${base}/cut/submit`, method: 'post', data });
 export const checkBurnFinish = (barInfoId: string): AxiosPromise<CompletionCheck> =>
