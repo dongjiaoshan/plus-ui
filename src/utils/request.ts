@@ -196,6 +196,9 @@ service.interceptors.response.use(
     }
   },
   (error: any) => {
+    if (axios.isCancel(error) || error?.code === 'ERR_CANCELED') {
+      return Promise.reject(error);
+    }
     let { message } = error;
     if (message == 'Network Error') {
       message = '后端接口连接异常';
@@ -204,7 +207,9 @@ service.interceptors.response.use(
     } else if (message.includes('Request failed with status code')) {
       message = '系统接口' + message.substr(message.length - 3) + '异常';
     }
-    ElMessage({ message: message, type: 'error', duration: 5 * 1000 });
+    if (!(error?.config as { suppressErrorMsg?: boolean } | undefined)?.suppressErrorMsg) {
+      ElMessage({ message: message, type: 'error', duration: 5 * 1000 });
+    }
     return Promise.reject(error);
   }
 );

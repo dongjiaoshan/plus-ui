@@ -1,8 +1,12 @@
 /** @vitest-environment happy-dom */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { CanceledError } from 'axios';
+import { createPinia, setActivePinia } from 'pinia';
+import type { CutBar, CutStoreDemandView, InoutProduct, RecentDestination } from '@/api/djs-warehouse/inout';
 import enUS from '@/lang/warehouseInout/en_US';
 import zhCN from '@/lang/warehouseInout/zh_CN';
+import { useDictStore } from '@/store/modules/dict';
 
 const api = vi.hoisted(() => ({
   getBurnPigs: vi.fn(),
@@ -23,9 +27,10 @@ const messageBox = vi.hoisted(() => ({ confirm: vi.fn(), alert: vi.fn() }));
 vi.mock('@/api/djs-warehouse/inout', () => api);
 const tareApi = vi.hoisted(() => ({ listTareOptions: vi.fn() }));
 const weighing = vi.hoisted(() => ({ confirmWeighing: vi.fn() }));
+const dictApi = vi.hoisted(() => ({ getDicts: vi.fn() }));
 vi.mock('@/api/djs-warehouse/tareSpec', () => tareApi);
 vi.mock('../../production/packEntry/components/confirmWeighing', () => weighing);
-vi.mock('@/api/system/dict/data', () => ({ getDicts: () => Promise.resolve({ data: [{ dictValue: 'kitchen', dictLabel: '食堂' }] }) }));
+vi.mock('@/api/system/dict/data', () => dictApi);
 vi.mock('@/store/modules/user', () => ({ useUserStore: () => ({ userId: 'qa' }) }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key.split('.').pop() }) }));
 vi.mock('element-plus', async (original) => ({
@@ -50,10 +55,12 @@ const storeId = '9260928000000003';
 const whiteBar = { productId, productCode: 'HALF', productName: '白条', isWhiteBar: true, recordedCount: 0, maxCount: 1 };
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 function render(mode: 'burn' | 'cut' = 'burn') {
   return mount(InoutStation, {
@@ -61,7 +68,7 @@ function render(mode: 'burn' | 'cut' = 'burn') {
     global: {
       directives: { loading: {}, hasPermi: {} },
       stubs: {
-        ElButton: { props: ['disabled'], template: '<button :disabled="disabled"><slot /></button>' },
+        ElButton: { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading" :data-loading="loading"><slot /></button>' },
         ElSelect: {
           props: ['modelValue', 'disabled'],
           emits: ['update:modelValue'],
@@ -78,7 +85,9 @@ function render(mode: 'burn' | 'cut' = 'burn') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setActivePinia(createPinia());
   sessionStorage.clear();
+  dictApi.getDicts.mockResolvedValue({ data: [{ dictValue: 'kitchen', dictLabel: '食堂' }] });
   api.getBurnPigs.mockResolvedValue({
     data: [{ id: pigId, barId: 'QA-PIG', earNo: 'QA-EAR', marketingTime: '2026-09-28 08:00:00', status: 'pending_singe' }]
   });
@@ -96,6 +105,8 @@ beforeEach(() => {
   tareApi.listTareOptions.mockResolvedValue({ data: [] });
   weighing.confirmWeighing.mockResolvedValue('confirm');
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('V7 tare and second confirmation', () => {
   it('keeps the cut API chronology and mixed-source ID order when rendering and refreshing', async () => {
@@ -607,7 +618,7 @@ describe('rows267-270 retest', () => {
     );
     const wrapper = render('cut');
     await flushPromises();
-    expect(api.getCutStoreDemands).toHaveBeenCalledWith(productId);
+    expect(api.getCutStoreDemands).toHaveBeenCalledWith(productId, expect.any(AbortSignal));
     expect(wrapper.find('.destination-options button.active').text()).toBe('storeDemand');
     expect(wrapper.find('.product-demand-weight').text()).toBe('3.000 kg');
     expect(wrapper.findAll('.store-demand-card')).toHaveLength(2);
@@ -859,6 +870,8 @@ describe('intake workstation interactions', () => {
     second.resolve({ data: [{ ...whiteBar, productName: '过期产品B' }] });
     await flushPromises();
     expect(wrapper.find('.ear-chip').text()).toBe('C');
+    expect(api.getBurnProducts.mock.calls).toEqual([[pigId], ['B'], ['C']]);
+    expect(api.getCutProducts).not.toHaveBeenCalled();
     expect(wrapper.find('.product-grid').text()).toContain('产品-C');
     expect(wrapper.find('.product-grid').text()).not.toContain('过期产品B');
     wrapper.unmount();
@@ -900,6 +913,296 @@ describe('intake workstation interactions', () => {
     expect(first).toMatchObject({ inhouseId: '9260928000000088', destination: 'outbound', outDest: 'kitchen', weight: '5.000' });
     expect(next).toMatchObject({ cutRecordId, destination: 'outbound', outDest: 'kitchen', weight: '5.000' });
     expect(next).not.toHaveProperty('inhouseId');
+    expect(api.getRecentOutDests).toHaveBeenCalledTimes(3);
+    wrapper.unmount();
+  });
+});
+
+describe('cut workstation refresh', () => {
+  const bar: CutBar = { barInfoId: pigId, inhouseId: '41', whiteBarNo: 'QA-HALF', inWeight: '40', remainingWeight: '40' };
+  const nextBar: CutBar = { ...bar, inhouseId: '42', whiteBarNo: 'QA-NEXT' };
+  const material: InoutProduct = { productId, productCode: 'CUT', productName: '通排' };
+  const secondMaterial: InoutProduct = { productId: '52', productCode: 'FAT', productName: '板油' };
+
+  function demands(quantity: number): { data: CutStoreDemandView } {
+    return {
+      data: {
+        hasTodayDemand: true,
+        todayRemainingDemandWeight: quantity * 2,
+        hasNonDirectTodayDemand: false,
+        demands: [
+          { storeId, storeName: 'QA门店', productId: '61', productName: '通排盒装', productUnit: '盒', demandQuantity: quantity, minimumWeight: 2 }
+        ]
+      }
+    };
+  }
+
+  beforeEach(() => {
+    api.getCutBars.mockResolvedValue({ data: [bar, nextBar] });
+    api.getCutProducts.mockResolvedValue({ data: [material, secondMaterial] });
+    api.getCutStoreDemands.mockResolvedValue(demands(2));
+    api.submitCut.mockResolvedValue({ data: { cutRecordId: '71', receiptId: '81' } });
+  });
+
+  it('loads products and demands before the initial bars and auxiliaries finish', async () => {
+    const bars = deferred<{ data: CutBar[] }>();
+    const dict = deferred<{ data: { dictValue: string; dictLabel: string }[] }>();
+    const recent = deferred<{ data: RecentDestination[] }>();
+    api.getCutBars.mockReturnValueOnce(bars.promise);
+    dictApi.getDicts.mockReturnValueOnce(dict.promise);
+    api.getRecentOutDests.mockReturnValueOnce(recent.promise);
+    const wrapper = render('cut');
+    expect(api.getCutBars).toHaveBeenCalledTimes(1);
+    expect(api.getCutProducts).toHaveBeenCalledTimes(1);
+    expect(api.getRecentOutDests).toHaveBeenCalledTimes(1);
+    await flushPromises();
+    expect(wrapper.find('.source-card').exists()).toBe(false);
+    expect(wrapper.find('.product-demand-weight').text()).toBe('4.000 kg');
+    expect(wrapper.find('.store-demand-card').text()).toContain('demandQuantity：2 盒');
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
+    bars.resolve({ data: [bar] });
+    await flushPromises();
+    expect(wrapper.find('.ear-chip').text()).toBe('QA-HALF');
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeUndefined();
+    recent.resolve({ data: [] });
+    dict.resolve({ data: [] });
+    await flushPromises();
+    wrapper.unmount();
+  });
+
+  it('keeps the material DOM and selection when switching bars and reloads only demands', async () => {
+    const wrapper = render('cut');
+    await flushPromises();
+    await wrapper.findAll('.product-card')[1].trigger('click');
+    await flushPromises();
+    await wrapper.find('.test-weight').setValue('3');
+    const cards = wrapper.findAll('.product-card').map((card) => card.element);
+    api.getCutStoreDemands.mockResolvedValueOnce(demands(1));
+    await wrapper.findAll('.source-card')[1].trigger('click');
+    await flushPromises();
+    expect(api.getCutProducts).toHaveBeenCalledTimes(1);
+    expect(api.getCutStoreDemands).toHaveBeenCalledTimes(3);
+    expect(api.getCutStoreDemands).toHaveBeenLastCalledWith(secondMaterial.productId, expect.any(AbortSignal));
+    expect(wrapper.findAll('.product-card').every((card, index) => card.element === cards[index])).toBe(true);
+    expect(wrapper.find('.product-card.active').text()).toContain('板油');
+    expect(wrapper.find('.ear-chip').text()).toBe('QA-NEXT');
+    expect(wrapper.find('.test-weight').element).toHaveProperty('value', '');
+    expect(wrapper.find('.store-demand-card').text()).toContain('demandQuantity：1 盒');
+    wrapper.unmount();
+  });
+
+  it('updates demand after store dispatch while the old source is still locked, then selects the returned cut record', async () => {
+    const bars = deferred<{ data: CutBar[] }>();
+    const wrapper = render('cut');
+    await flushPromises();
+    const card = wrapper.find('.product-card').element;
+    api.getCutBars.mockReturnValueOnce(bars.promise);
+    api.getCutStoreDemands.mockResolvedValueOnce(demands(1));
+    await wrapper.find('.test-weight').setValue('2');
+    await wrapper.find('.submit-button').trigger('click');
+    await flushPromises();
+    expect(api.submitCut).toHaveBeenCalledTimes(1);
+    expect(api.getCutProducts).toHaveBeenCalledTimes(2);
+    expect(api.getRecentOutDests).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('.product-card').element).toBe(card);
+    expect(wrapper.find('.product-demand-weight').text()).toBe('2.000 kg');
+    expect(wrapper.find('.store-demand-card').text()).toContain('demandQuantity：1 盒');
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
+    bars.resolve({ data: [nextBar, { ...bar, inhouseId: undefined, cutRecordId: '71', whiteBarNo: 'QA-PICKED' }] });
+    await flushPromises();
+    expect(wrapper.find('.ear-chip').text()).toBe('QA-PICKED');
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeUndefined();
+    expect(wrapper.find('.submit-button').attributes('data-loading')).toBe('false');
+    wrapper.unmount();
+  });
+
+  it('releases the submit spinner on bar timeout while keeping the updated demand and old source visible, then restores receipt cut record on retry', async () => {
+    const bars = deferred<{ data: CutBar[] }>();
+    const wrapper = render('cut');
+    await flushPromises();
+    api.getCutBars.mockReturnValueOnce(bars.promise);
+    api.getCutStoreDemands.mockResolvedValueOnce(demands(1));
+    await wrapper.find('.test-weight').setValue('2');
+    await wrapper.find('.submit-button').trigger('click');
+    await flushPromises();
+    bars.reject(new Error('白条请求超时'));
+    await flushPromises();
+    expect(wrapper.find('.load-error').text()).toBe('白条请求超时');
+    expect(wrapper.find('.ear-chip').text()).toBe('QA-HALF');
+    expect(wrapper.find('.store-demand-card').text()).toContain('demandQuantity：1 盒');
+    expect(wrapper.find('.submit-button').attributes('data-loading')).toBe('false');
+    expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.station-heading button').attributes('disabled')).toBeUndefined();
+    // Retry refresh when cut:71 is NOT the first bar: must keep cut:71 instead of falling back to sources[0]
+    api.getCutBars.mockResolvedValueOnce({ data: [nextBar, { ...bar, inhouseId: undefined, cutRecordId: '71', whiteBarNo: 'QA-PICKED' }] });
+    api.getCutStoreDemands.mockResolvedValueOnce(demands(1));
+    await wrapper.find('.station-heading button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.load-error').exists()).toBe(false);
+    expect(wrapper.find('.ear-chip').text()).toBe('QA-PICKED');
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('requires explicit re-selection on retry if receipt cut record vanished after bar timeout', async () => {
+    const wrapper = render('cut');
+    await flushPromises();
+    api.getCutBars.mockRejectedValueOnce(new Error('白条请求超时'));
+    api.getCutStoreDemands.mockResolvedValueOnce(demands(1));
+    await wrapper.find('.test-weight').setValue('2');
+    await wrapper.find('.submit-button').trigger('click');
+    await flushPromises();
+    // Retry returns only another bar (cut:71 vanished): must NOT silently pick nextBar
+    api.getCutBars.mockResolvedValueOnce({ data: [nextBar] });
+    api.getCutStoreDemands.mockResolvedValueOnce(demands(1));
+    await wrapper.find('.station-heading button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.ear-chip').text()).toBe('—');
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it('keeps right-hand demand panel visible and locked when only store-demands fails during refresh', async () => {
+    const wrapper = render('cut');
+    await flushPromises();
+    expect(wrapper.find('.store-demand-card').text()).toContain('demandQuantity：2 盒');
+    api.getCutStoreDemands.mockRejectedValueOnce(new Error('需求明细超时'));
+    await wrapper.find('.station-heading button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.load-error').text()).toBe('需求明细超时');
+    expect(wrapper.find('.store-demand-card').text()).toContain('demandQuantity：2 盒');
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.submit-button').attributes('disabled')).toBeDefined();
+    // Retrying refresh unlocks once demands succeed
+    api.getCutStoreDemands.mockResolvedValueOnce(demands(2));
+    await wrapper.find('.station-heading button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.load-error').exists()).toBe(false);
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it.each(['fresh', 'frozen'] as const)('does not refresh frequent destinations after a %s submission', async (destination) => {
+    const wrapper = render('cut');
+    await flushPromises();
+    const option = wrapper.findAll('.destination-options button').find((button) => button.text() === destination);
+    await option?.trigger('click');
+    await wrapper.find('.test-weight').setValue('2');
+    await wrapper.find('.submit-button').trigger('click');
+    await flushPromises();
+    expect(api.submitCut).toHaveBeenCalledWith(expect.objectContaining({ destination }));
+    expect(api.getRecentOutDests).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
+  it.each(['getCutBars', 'getCutProducts'] as const)(
+    'retains existing sources, products and demands on %s failure and allows a retry',
+    async (request) => {
+      const wrapper = render('cut');
+      await flushPromises();
+      const source = wrapper.find('.source-card').element;
+      const materialCard = wrapper.find('.product-card').element;
+      api[request].mockRejectedValueOnce(new Error('刷新请求超时'));
+      await wrapper.find('.station-heading button').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('.load-error').text()).toBe('刷新请求超时');
+      expect(wrapper.find('.source-card').element).toBe(source);
+      expect(wrapper.find('.product-card').element).toBe(materialCard);
+      expect(wrapper.find('.store-demand-card').text()).toContain('demandQuantity：2 盒');
+      expect(wrapper.find('.entry-fields').attributes('disabled')).toBeDefined();
+      await wrapper.find('.station-heading button').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('.load-error').exists()).toBe(false);
+      expect(wrapper.find('.entry-fields').attributes('disabled')).toBeUndefined();
+      wrapper.unmount();
+    }
+  );
+
+  it('retries the product list on source selection when the first list request failed', async () => {
+    api.getCutProducts.mockRejectedValueOnce(new Error('产品加载失败'));
+    const wrapper = render('cut');
+    await flushPromises();
+    expect(wrapper.find('.product-card').exists()).toBe(false);
+    expect(wrapper.find('.load-error').text()).toBe('产品加载失败');
+    await wrapper.findAll('.source-card')[1].trigger('click');
+    await flushPromises();
+    expect(api.getCutProducts).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('.ear-chip').text()).toBe('QA-NEXT');
+    expect(wrapper.find('.product-card').exists()).toBe(true);
+    expect(wrapper.find('.load-error').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('aborts outdated demand requests without showing an error or unlocking a newer request', async () => {
+    const pending = deferred<{ data: CutStoreDemandView }>();
+    const next = deferred<{ data: CutStoreDemandView }>();
+    const signals: AbortSignal[] = [];
+    const abort = vi.fn(() => pending.reject(new CanceledError()));
+    api.getCutStoreDemands
+      .mockImplementationOnce((_id: string, signal: AbortSignal) => {
+        signals.push(signal);
+        signal.addEventListener('abort', abort, { once: true });
+        return pending.promise;
+      })
+      .mockImplementationOnce((_id: string, signal: AbortSignal) => {
+        signals.push(signal);
+        return next.promise;
+      });
+    const wrapper = render('cut');
+    await flushPromises();
+    await wrapper.findAll('.product-card')[1].trigger('click');
+    await flushPromises();
+    expect(signals[0].aborted).toBe(true);
+    expect(abort).toHaveBeenCalledTimes(1);
+    expect(signals[1].aborted).toBe(false);
+    expect(wrapper.find('.load-error').exists()).toBe(false);
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeDefined();
+    wrapper.unmount();
+    expect(signals[1].aborted).toBe(true);
+    next.reject(new CanceledError());
+    await flushPromises();
+  });
+
+  it('reuses cached destination labels without a dictionary request on mount or refresh', async () => {
+    useDictStore().setDict('djs_stock_out_dest', [{ value: 'kitchen', label: '缓存食堂' }]);
+    api.getCutStoreDemands.mockResolvedValue({ data: [] });
+    const wrapper = render('cut');
+    await flushPromises();
+    expect(wrapper.find('.destination-select option').text()).toBe('缓存食堂');
+    await wrapper.find('.station-heading button').trigger('click');
+    await flushPromises();
+    expect(dictApi.getDicts).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('shares a pending dictionary request between stations and writes through to Pinia', async () => {
+    const pending = deferred<{ data: { dictValue: string; dictLabel: string }[] }>();
+    dictApi.getDicts.mockReturnValueOnce(pending.promise);
+    const first = render('cut');
+    const second = render('burn');
+    await flushPromises();
+    expect(dictApi.getDicts).toHaveBeenCalledExactlyOnceWith('djs_stock_out_dest');
+    pending.resolve({ data: [{ dictValue: 'kitchen', dictLabel: '食堂' }] });
+    await flushPromises();
+    expect(useDictStore().getDict('djs_stock_out_dest')).toMatchObject([{ value: 'kitchen', label: '食堂' }]);
+    first.unmount();
+    second.unmount();
+  });
+
+  it.each(['cut', 'burn'] as const)('keeps the %s main list usable when auxiliary requests fail', async (mode) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    dictApi.getDicts.mockRejectedValueOnce(new Error('字典加载失败'));
+    api.getRecentOutDests.mockRejectedValueOnce(new Error('常用去向加载失败'));
+    const wrapper = render(mode);
+    await flushPromises();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('.load-error').exists()).toBe(false);
+    expect(wrapper.find('.source-card').exists()).toBe(true);
+    expect(wrapper.find('.product-card').exists()).toBe(true);
+    expect(wrapper.find('.entry-fields').attributes('disabled')).toBeUndefined();
     wrapper.unmount();
   });
 });
